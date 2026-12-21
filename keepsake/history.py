@@ -9,11 +9,19 @@ from contextlib import closing
 from datetime import date
 from pathlib import Path
 
+DESKTOP = "thread_history_1.sqlite"
 STREAMS = {
-    "codex": {"history.jsonl": "conversation", "memories/MEMORY.md": "memory"},
+    "codex": {"history.jsonl": "conversation", DESKTOP: "conversation", "memories/MEMORY.md": "memory"},
     "hermes": {"state.db": "conversation", "memories/MEMORY.md": "memory", "memories/USER.md": "memory"},
 }
-OPTIONS = {agent + "-" + source for agent, files in STREAMS.items() for source in files.values()}
+
+
+def option(agent, name):
+    # An existing CLI grant must never authorize the desktop database.
+    return agent + "-" + ("desktop" if name == DESKTOP else STREAMS[agent][name])
+
+
+OPTIONS = {option(agent, name): source for agent, files in STREAMS.items() for name, source in files.items()}
 LIMIT = 8
 PRIVATE = re.compile(r"off the record|do not (remember|store)|password|api[_ -]?key|bearer |private key|sk-[\w-]{12,}|保密", re.I)
 
@@ -37,13 +45,13 @@ def profile(agent):
 
 def configure(db, choices, sources):
     if not isinstance(choices, list) or any(
-        not isinstance(x, str) or x not in OPTIONS or x.split("-")[1] not in sources for x in choices
+        not isinstance(x, str) or x not in OPTIONS or OPTIONS[x] not in sources for x in choices
     ):
         raise ValueError("Select matching sources first.")
     db.execute("UPDATE history SET active=0,ticket=NULL,receipt=NULL")
     for agent, files in STREAMS.items():
         for name, source in files.items():
-            if agent + "-" + source in choices:
+            if option(agent, name) in choices:
                 db.execute("""INSERT INTO history(agent,file,source,profile) VALUES (?,?,?,?)
                     ON CONFLICT(agent,file) DO UPDATE SET active=1,profile=excluded.profile,checked=0,status='Waiting for agent'""",
                     (agent, name, source, profile(agent)))
@@ -54,6 +62,31 @@ def local_day(timestamp):
         return date.fromtimestamp(float(timestamp)).isoformat()
     except (ValueError, OverflowError, TypeError, OSError):
         return None
+
+
+def desktop_entries(path, pos):
+    state = path.with_name("state_5.sqlite")
+    if state.resolve() != state or not state.is_file():
+        raise FileNotFoundError
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=.3)) as source:
+        source.execute("ATTACH DATABASE ? AS catalog", (state.as_uri() + "?mode=ro",))
+        source.execute("PRAGMA query_only=ON")
+        rows = source.execute("""SELECT i.rowid, i.item_json, i.created_at_ms / 1000.0
+            FROM main.thread_items i JOIN catalog.threads t ON t.id=i.thread_id
+            WHERE i.rowid>? AND i.item_type='userMessage' AND t.source='vscode'
+              AND COALESCE(t.thread_source,'user')='user' AND t.archived=0
+              AND t.memory_mode='enabled' AND t.attached_thread_parent_id IS NULL
+            ORDER BY i.rowid LIMIT ?""", (pos, LIMIT)).fetchall()
+    entries = []
+    for index, raw, timestamp in rows:
+        try:
+            item = json.loads(raw)
+            text = "\n".join(part["text"] for part in item["content"]
+                             if part["type"] == "text") if item["type"] == "userMessage" else ""
+        except (ValueError, KeyError, TypeError, RecursionError):
+            text = ""
+        entries.append((index, text, timestamp))
+    return entries
 
 
 def read_batch(db, row):
@@ -70,7 +103,9 @@ def read_batch(db, row):
         stamp += f"-{info.st_mtime_ns}-{info.st_size}"
     pos = row["pos"] if stamp == row["stamp"] else 0
     entries = []
-    if name == "state.db":
+    if name == DESKTOP:
+        entries = desktop_entries(path, pos)
+    elif name == "state.db":
         with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=.3)) as source:
             entries = source.execute("""SELECT m.id, substr(m.content,1,1200), m.timestamp
                 FROM messages m JOIN sessions s ON s.id=m.session_id

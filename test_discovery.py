@@ -80,6 +80,43 @@ class DiscoveryTests(unittest.TestCase):
         with database() as db:
             self.assertNotIn("Another memory", str(list(db.iterdump())))
 
+    def test_desktop_history_is_separate_and_user_text_only(self):
+        state = sqlite3.connect(self.home / "state_5.sqlite")
+        state.executescript("""
+            CREATE TABLE threads (id, source, thread_source, archived, memory_mode, attached_thread_parent_id);
+            INSERT INTO threads VALUES ('ok','vscode','user',0,'enabled',NULL),
+                ('old','vscode',NULL,0,'enabled',NULL), ('child','vscode','user',0,'enabled','ok'),
+                ('off','vscode','user',0,'disabled',NULL), ('archive','vscode','user',1,'enabled',NULL),
+                ('agent','vscode','agent_created_thread',0,'enabled',NULL), ('cli','cli','user',0,'enabled',NULL);
+        """)
+        state.close()
+        db = sqlite3.connect(self.home / "thread_history_1.sqlite")
+        db.execute("CREATE TABLE thread_items(thread_id, item_type, item_json, created_at_ms)")
+        def add(thread, text, kind="userMessage"):
+            payload = {"type":kind, "content":[{"type":"text","text":text},{"type":"image","url":"secret"}]}
+            db.execute("INSERT INTO thread_items VALUES (?,?,?,?)", (thread, kind, json.dumps(payload), NOW*1000))
+        for thread in ("child", "off", "archive", "agent", "cli"):
+            add(thread, "excluded")
+        add("ok", "assistant", "agentMessage")
+        add("ok", "api_key: private")
+        add("old", "First novel")
+        add("ok", "Second novel")
+        db.commit()
+        db.close()
+        self.configure("codex-conversation")
+        self.assertNotIn("ticket", turn("Hello"))
+        self.configure("codex-desktop")
+        ticket = self.ticket()
+        batch = json.loads(self.review(ticket))
+        self.assertEqual([r["text"] for r in batch["records"]], ["First novel", "Second novel"])
+        self.assertEqual(batch["records"][0]["reported"], "2026-03-05")
+        self.review(ticket, findings=[])
+        self.assertEqual(gallery({})["history"][0]["option"], "codex-desktop")
+        self.now.return_value += 86401
+        self.assertNotIn("ticket", turn("Hello"))
+        with self.assertRaises(ValueError):
+            gallery(dict(action="sources", sources=["memory"], history=["codex-desktop"]))
+
     def test_edit_memory_skips_unchanged_and_private_lines(self):
         notes = self.home / "memories/MEMORY.md"
         notes.write_text("old memory\npassword: never\nold memory\n")

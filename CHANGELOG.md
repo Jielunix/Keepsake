@@ -1,5 +1,11 @@
 # Keepsake release log
 
+## 0.7.0 · Codex discovery
+
+- Choose a discovery model through the signed-in Codex CLI. Each batch uses a low-effort, ephemeral request. The main chat keeps its own model.
+- Review desktop user messages with a separate opt-in. Existing CLI history permissions stay scoped to the CLI.
+- Refresh installed plugin copies before using these options. See [upgrade instructions](README.md#upgrading-to-07).
+
 ## 0.6.0 · Interface themes
 
 - Added [Library](library.png) for compact achievement rows and [Scrapbook](scrapbook.png) for dated illustrated stories. Classic keeps the Cabinet, Field Journal and Star Atlas as the default.

@@ -412,9 +412,9 @@ def gallery(data):
                 raise ValueError("Invalid preferences.")
             if name:
                 name = clean(name, 120)
-            url = model.endpoint() if name else ""
-            if name and (not url or url != data.get("endpoint")):
-                raise ValueError("Invalid discovery endpoint.")
+            url = data.get("endpoint") if name else ""
+            if name:
+                model.validate_model(name, url)
             previous = db.execute("SELECT * FROM preferences").fetchone()
             if (name, url) != (previous["model"], previous["endpoint"]):
                 db.execute("UPDATE history SET ticket=NULL,receipt=NULL,checked=0 WHERE active")
@@ -426,8 +426,8 @@ def gallery(data):
             db.execute("DELETE FROM settings")
             db.executemany("INSERT OR IGNORE INTO settings VALUES (?)", [(s,) for s in sources])
             if "history" in data:
-                existing = {a + "-" + s for a,s in db.execute("SELECT agent,source FROM history WHERE active")}
-                if sorted(existing) != data["history"]:
+                existing = {history.option(a, f) for a, f in db.execute("SELECT agent,file FROM history WHERE active")}
+                if sorted(existing) != data["history"] or any(history.OPTIONS[x] not in sources for x in existing):
                     history.configure(db, data["history"], sources)
             else:
                 db.execute("UPDATE history SET active=0,ticket=NULL,receipt=NULL WHERE source NOT IN (SELECT source FROM settings)")
@@ -468,6 +468,7 @@ def gallery(data):
         return {
             "preferences": dict(db.execute("SELECT appearance,interface_theme AS interfaceTheme,model,endpoint FROM preferences").fetchone()),
             "availableEndpoint": model.endpoint(),
+            "codexEndpoint": model.CODEX,
             "notice": refresh(db, now),
             "items": [dict(r) for r in db.execute("""SELECT id,source,day,title,story,theme,motif,favorite,series,notified<2 AS fresh
                       FROM moments WHERE due<=? ORDER BY day DESC,id DESC""", (now,))],
@@ -475,7 +476,7 @@ def gallery(data):
             "newReplays": [r[0] for r in db.execute("SELECT period FROM replays WHERE notified<2 ORDER BY period DESC")],
             "ready": [r[0] for r in db.execute("SELECT period FROM replays ORDER BY period DESC")],
             "sources": enabled(db),
-            "history": [dict(r) for r in db.execute("SELECT agent,file,source,status FROM history WHERE active")],
+            "history": [dict(r, option=history.option(r["agent"], r["file"])) for r in db.execute("SELECT agent,file,source,status FROM history WHERE active")],
             "goals": [dict(r) for r in db.execute("""SELECT id,hidden,
                 CASE WHEN NOT hidden THEN title END AS title,
                 CASE WHEN NOT hidden THEN condition END AS condition FROM goals ORDER BY updated DESC""")],

@@ -21,7 +21,11 @@ This opens a disposable collection with twelve fictional stories. If the browser
 3. Choose the year beside Settings to open the Star Atlas. Try a star, then use the dated list to jump to the last story. **Share recap** lets you review a PNG of the year.
 4. Open [Journeys](journeys.png) to see a visible goal and a hidden one.
 
-## Upgrading to 0.6
+## Upgrading to 0.7
+
+Restart the gallery and refresh the installed plugin copy before selecting Codex CLI or desktop history. For Codex, remove and add the plugin again as described under [Codex](#codex). For Hermes, replace the installed copy. Existing model choices and permissions are preserved. Desktop history requires separate permission even if CLI history was enabled.
+
+### Upgrading to 0.6
 
 **From 0.4 or 0.5**, restart the gallery from the updated checkout and open its new private URL. The database adds one interface theme preference. Existing collections start with Classic and keep their light, dark or system setting. The agent tools and permissions are unchanged.
 
@@ -91,6 +95,10 @@ The three built-ins use [versioned JSON files](keepsake/themes). Each selects a 
 
 **Use host agent** is the default. Codex or Hermes judges the evidence using its normal model. This mode makes no additional HTTP requests from Keepsake.
 
+**Use Codex CLI** uses a model from your signed-in Codex account without changing the host chat model. Make sure a recent `codex` executable is on the agent’s PATH. In **Settings → Discovery model**, select **Use Codex CLI**, enter an available model ID such as `gpt-6.2-sol`, and save. Confirm the destination. This choice applies to both agents sharing the collection.
+
+Each eligible submission runs a separate low-effort, ephemeral, read-only `codex exec` in a temporary directory. It uses the CLI sign-in, ignores user configuration and disables hooks, plugins, apps, shell tools, web search and memories. The CLI receives the selected evidence on standard input. **OpenAI receives the evidence** and Codex usage limits and logging policies apply. Each request has CLI prompt overhead. Leave retrospective checks off to avoid processing a large backlog. If the CLI is missing, fails or takes over 45 seconds, the review remains incomplete. There is no fallback to another model.
+
 **Use separate model** routes recognition, badge writing, goal updates and retrospective review to an existing Chat Completions server. One selection applies to both integrations sharing the collection. The host still relays eligible excerpts and starts tool calls. It keeps its own model configuration. The separate server must accept a JSON POST with `model` and `messages` and return a non-streaming `choices[0].message.content` containing JSON. Choose a lightweight instruction model that reliably follows JSON instructions.
 
 1. Start your model server. The default URL is `http://127.0.0.1:11434/v1/chat/completions`. No model is downloaded or launched by Keepsake.
@@ -116,15 +124,16 @@ Use only in private, single-user local sessions. **In host mode, excerpts enter 
 | Source | What the plugin reads |
 | --- | --- |
 | Codex CLI history | User text and timestamps from [history.jsonl](https://github.com/openai/codex/blob/main/codex-rs/message-history/src/lib.rs) in `CODEX_HOME` (default `~/.codex`) |
+| Codex desktop history | Text parts of user messages in local desktop or editor threads, read from `thread_history_1.sqlite` and filtered with `state_5.sqlite` in `CODEX_HOME`. Excludes archived, child, agent-created and memory-disabled threads. |
 | Codex saved memory | `memories/MEMORY.md` in the same profile, if present |
 | Hermes CLI history | User messages from local CLI sessions only, read from `state.db` in `HERMES_HOME` (default `~/.hermes`) |
 | Hermes saved memory | `memories/MEMORY.md` and `memories/USER.md` in that profile |
 
-Use the same absolute profile path in the gallery, hook and tool processes. The permission is tied to that profile path. The readers skip symlinks, gateway chats, tool logs, desktop-only transcripts and remote memory providers. Unavailable files show **Unavailable** in preferences.
+Use the same absolute profile path in the gallery, hook and tool processes. The permission is tied to that profile path. The readers skip symlinks, gateway chats, tool logs, attachments and remote memory providers. The desktop reader depends on the local Codex SQLite schema. Missing or incompatible databases show **Unavailable**.
 
 The host agent can review one batch per eligible turn, up to eight user messages or memory lines, with at most the first 1,200 characters of each. Long entries can lose context. The hook provides a ten-minute ticket. The selected model returns findings tied to record numbers, including an empty list when nothing qualifies. A successful submission saves the cards and advances the cursor together. Unfinished or changed batches can retry after expiry. Further turns continue the backlog. Reopen preferences to see progress for each file.
 
-After catch-up, the first eligible turn at least 24 hours later checks for new entries. Chat logs are treated as append-only, using a byte offset for Codex and a message ID for Hermes. In-place edits to older chat rows can be missed. Changed memory files are read again in chunks, with hashes filtering out lines already assessed. Keepsake stores checkpoints and hashes rather than copying transcripts. The agent can skip a batch and the selected model can misjudge it.
+After catch-up, the first eligible turn at least 24 hours later checks for new entries. Chat logs are treated as append-only, using a byte offset for Codex CLI, a row ID for desktop and a message ID for Hermes. In-place edits to older chat rows can be missed. Changed memory files are read again in chunks, with hashes filtering out lines already assessed. Keepsake stores checkpoints and hashes rather than copying transcripts. The agent can skip a batch and the selected model can misjudge it.
 
 Historical achievements are ready to **Reveal** immediately. The agent should use the actual accomplishment date where known. Otherwise Keepsake falls back to the message date, then the review date for undated evidence. Correct dates under **Edit → Accomplishment date**. The card moves to the corresponding replays.
 

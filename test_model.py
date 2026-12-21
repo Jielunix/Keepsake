@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import subprocess
 import tempfile
 import time
 import unittest
@@ -50,6 +51,44 @@ class ModelTests(unittest.TestCase):
             self.configure(appearance="other")
         self.assertEqual(self.configure("", appearance="light")["preferences"]["appearance"], "light")
         self.assertNotIn("test-key", json.dumps(gallery({})))
+        self.http.request.assert_not_called()
+
+    @patch("keepsake.model.subprocess.run")
+    def test_codex_choice_isolated_and_ephemeral(self, run):
+        state = self.configure("gpt-6.2-sol", endpoint=model.CODEX)
+        self.assertEqual(state["preferences"]["endpoint"], state["codexEndpoint"])
+        self.assertEqual(gallery({})["preferences"]["model"], "gpt-6.2-sol")
+        answer = {"type": "item.completed", "item": {"type": "agent_message",
+                  "phase": "final_answer", "text": json.dumps({"findings": [SAMPLE]})}}
+        run.return_value.stdout = (json.dumps(answer) + '\n{"type":"turn.completed"}\n').encode()
+        dispatch("codex", "discover_keepsake", EXCERPT)
+        command, = run.call_args.args
+        options = run.call_args.kwargs
+        self.assertEqual(command[command.index("--model")+1], "gpt-6.2-sol")
+        self.assertEqual(command[command.index("--sandbox")+1], "read-only")
+        for flag in ("--ephemeral", "--ignore-user-config", "--no-subagents", "hooks", "plugins",
+                     'model_reasoning_effort="low"'):
+            self.assertIn(flag, command)
+        self.assertNotIn(EXCERPT["evidence"], str(command))
+        self.assertEqual(json.loads(options["input"])["excerpt"], EXCERPT["evidence"])
+        self.assertFalse(Path(options["cwd"]).exists())
+        self.assertEqual(gallery({})["pending"], 1)
+        self.http.request.assert_not_called()
+
+    @patch("keepsake.model.subprocess.run")
+    def test_codex_errors_do_not_consume_evidence_or_fall_back(self, run):
+        for name in ("--help", "model id", "x/y"):
+            with self.assertRaises(ValueError):
+                self.configure(name, endpoint=model.CODEX)
+        self.configure("gpt-6.2-sol", endpoint=model.CODEX)
+        for error in (FileNotFoundError(), subprocess.TimeoutExpired("codex", 45),
+                      subprocess.CalledProcessError(1, "codex"), None):
+            run.side_effect = error
+            run.return_value.stdout = b'{"type":"turn.failed"}'
+            with self.assertRaisesRegex(ValueError, "No fallback"):
+                dispatch("codex", "discover_keepsake", EXCERPT)
+        self.assertEqual(run.call_count, 4)
+        self.assertEqual(gallery({})["pending"], 0)
         self.http.request.assert_not_called()
 
     def test_provider_live_and_cooldown(self):

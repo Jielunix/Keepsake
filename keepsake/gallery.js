@@ -292,22 +292,30 @@ function edit(m){
 }
 function privacy(){
   const labels={conversation:'What you share directly in conversation',project:'Your milestones in projects the agent is working on',memory:'Experiences already recalled by the agent'}
-  const historyOptions=['codex','hermes'].flatMap(agent=>['conversation','memory'].map(source=>{
-    const entries=state.history.filter(x=>x.agent===agent&&x.source===source)
+  const historyOptions=[
+    ['codex-conversation','conversation','Codex CLI history'],
+    ['codex-desktop','conversation','Codex desktop history'],
+    ['codex-memory','memory','Codex saved memory'],
+    ['hermes-conversation','conversation','Hermes CLI history'],
+    ['hermes-memory','memory','Hermes saved memory']
+  ].map(([option,source,label])=>{
+    const entries=state.history.filter(x=>x.option===option)
     const status=entries.map(x=>x.file+' · '+x.status).join(' / ')
-    return `<label class="check"><input type="checkbox" data-source="${source}" value="${agent}-${source}" ${entries.length?'checked':''}>
-      <span>${agent==='codex'?'Codex':'Hermes'} ${source==='conversation'?'CLI history':'saved memory'}<small>${escapeText(status)}</small></span></label>`
-  })).join('')
+    return `<label class="check"><input type="checkbox" data-source="${source}" value="${option}" ${entries.length?'checked':''}>
+      <span>${label}<small>${escapeText(status)}</small></span></label>`
+  }).join('')
   const prefs=state.preferences
+  const savedMode=!prefs.model?'host':prefs.endpoint===state.codexEndpoint?'codex':'separate'
   modal(`<h2 id="title">Settings</h2>
     <div id="preferences">
       <label>Interface theme<select id="interface-theme" aria-describedby="theme-hint"></select></label>
       <small id="theme-hint" aria-live="polite"></small>
       <label>Appearance<select id="appearance"><option value="system">System default</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-      <label>Discovery model<select id="mode"><option value="host">Use host agent</option><option value="separate">Use separate model</option></select></label>
+      <label>Discovery model<select id="mode"><option value="host">Use host agent</option><option value="codex">Use Codex CLI</option><option value="separate">Use separate model</option></select></label>
       <div id="custom">
         <label>Model ID<input id="model" maxlength="120" value="${escapeText(prefs.model)}" placeholder="Model name on your server"></label>
-        <small>Selected excerpts, active goal conditions and authorized history batches will go to <b>${escapeText(state.availableEndpoint||'invalid endpoint')}</b>. Set KEEPSAKE_MODEL_URL to change servers.</small>
+        <small id="codex-hint">Uses your signed-in Codex CLI at low reasoning effort. Selected excerpts, active goal conditions and authorized history go to OpenAI. Codex usage limits apply.</small>
+        <small id="server-hint">Selected excerpts, active goal conditions and authorized history batches will go to <b>${escapeText(state.availableEndpoint||'invalid endpoint')}</b>. Set KEEPSAKE_MODEL_URL to change servers.</small>
       </div>
     </div><hr><h3>Privacy & discovery</h3><p>Choose which sources your agents may use. Turn them all off to pause discovery.</p>
     ${Object.entries(labels).map(([s,label])=>`<label class="check"><input type="checkbox" value="${s}" ${state.sources.includes(s)?'checked':''}><span>${s[0].toUpperCase()+s.slice(1)}<small>${label}</small></span></label>`).join('')}
@@ -321,9 +329,18 @@ function privacy(){
     <div class="row"><span>${state.pending} waiting to unlock</span><button class="danger" id="clear" ${state.pending?'':'disabled'}>Clear pending</button></div>`)
   const displaySettings=presentation.bindSettings(prefs,render)
   const mode=$('#mode'), model=$('#model')
-  mode.value=prefs.model?'separate':'host'
-  mode.onchange=()=>$('#custom').hidden=mode.value==='host'
-  mode.onchange()
+  mode.value=savedMode
+  function showProvider(){
+    $('#custom').hidden=mode.value==='host'
+    $('#codex-hint').hidden=mode.value!=='codex'
+    $('#server-hint').hidden=mode.value!=='separate'
+    model.placeholder=mode.value==='codex'?'e.g. gpt-6.2-sol':'Model name on your server'
+  }
+  mode.onchange=()=>{
+    model.value=mode.value===savedMode?prefs.model:''
+    showProvider()
+  }
+  showProvider()
   const sourceBoxes=[...document.querySelectorAll('dialog input[type=checkbox]:not([data-source])')]
   const historyBoxes=[...document.querySelectorAll('#history input')]
   function sync(){
@@ -339,20 +356,21 @@ function privacy(){
     const display=displaySettings()
     // A visual change alone must never reauthorize a provider or resubmit permissions.
     if((display.interfaceTheme!==prefs.interfaceTheme||display.appearance!==prefs.appearance)&&
-       name===prefs.model&&(mode.value==='separate')===!!prefs.model&&
+       name===prefs.model&&mode.value===savedMode&&
        [...sourceBoxes,...historyBoxes].every(box=>box.checked===box.defaultChecked)){
       if(await update({action:'display',...display})){dialog.close();toast('Preferences saved')}
       return
     }
-    if(mode.value==='separate'&&(!name||!state.availableEndpoint)){
+    const endpoint=mode.value==='codex'?state.codexEndpoint:state.availableEndpoint
+    if(mode.value!=='host'&&(!name||!endpoint)){
       toast('Enter a model ID and check the endpoint.')
       return
     }
-    if(name&&(name!==prefs.model||prefs.endpoint!==state.availableEndpoint)&&
-      !confirm('Allow Keepsake to send enabled evidence, goal conditions and any authorized history to '+state.availableEndpoint+' for discovery?'))return
+    if(name&&(name!==prefs.model||prefs.endpoint!==endpoint)&&
+      !confirm('Allow Keepsake to send enabled evidence, goal conditions and any authorized history to '+(mode.value==='codex'?'OpenAI via Codex CLI':endpoint)+' for discovery?'))return
     const sources=sourceBoxes.filter(x=>x.checked).map(x=>x.value)
     const history=historyBoxes.filter(x=>x.checked).map(x=>x.value)
-    if(await update({action:'sources',sources,history:history.sort(),...display,model:name,endpoint:state.availableEndpoint})){dialog.close();toast('Preferences saved')}
+    if(await update({action:'sources',sources,history:history.sort(),...display,model:name,endpoint})){dialog.close();toast('Preferences saved')}
   }
   $('#clear').onclick=async()=>{
     if(confirm('Delete all pending achievements?')&&await update({action:'clear'}))privacy()
