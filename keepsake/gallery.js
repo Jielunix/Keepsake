@@ -11,12 +11,12 @@ const icons = {
 const icon=(name,solid=false,size=20)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="${solid?'currentColor':'none'}">${icons[name]}</svg>`
 const dialog=$('dialog')
 const token=location.hash.slice(1)
-let state, replays=false, future=false, starred=false, timer, checkTimer, refreshDue=false
+let selectedId, tray=[], state, replays=false, future=false, starred=false, timer, checkTimer, refreshDue=false
 const dateLabel=day=>new Date(day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})
 const periodLabel=p=>p.length===4?p:new Date(p+'-01T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})
 const moments=p=>state.items.filter(m=>m.day.startsWith(p)).reverse()
 const total=n=>n+' achievement'+(n===1?'':'s')
-const badge=m=>`<span class="patch">${patch(m)}</span>`
+const badge=m=>`<span class="patch">${illustration(m)}</span>`
 function toast(msg){
   clearTimeout(timer)
   const el=$('#toast')
@@ -47,10 +47,18 @@ async function update(body={}){
   }catch(e){toast(e.message);return false}
 }
 function modal(html){
+  const active=document.activeElement
+  const focus=active.closest('dialog')&&active.id?'#'+active.id:null
   $('#content').innerHTML=html
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
-  $('.close').focus()
+  const target=focus&&$(focus)
+  ;(target&&!target.disabled?target:$('.close')).focus({preventScroll:true})
+}
+dialog.onkeydown=e=>{
+  if(e.target.matches('select,input,textarea')||e.altKey||e.ctrlKey||e.metaKey)return
+  const button=e.key==='ArrowRight'?$('#next'):e.key==='ArrowLeft'?$('#prev'):null
+  if(button){e.preventDefault();button.click()}
 }
 $('.close').innerHTML=icon('close')
 $('.close').onclick=()=>dialog.close()
@@ -86,36 +94,39 @@ function render(){
   const banner=$('#unlocks')
   banner.hidden=!fresh.length
   if(fresh.length){
-    banner.innerHTML=`<span>✦ &nbsp; ${total(fresh.length)} unlocked</span><strong>Reveal ${fresh.length>1?'next':''} →</strong>`
+    banner.innerHTML=`<span class="reverse" aria-hidden="true">✦</span><span>${total(fresh.length)} unlocked</span><strong>Reveal ${fresh.length>1?'next':''} →</strong>`
     banner.onclick=async()=>{
       banner.disabled=true
       const id=fresh.at(-1).id
       if(await update({action:'seen',id})){
         const card=state.items.find(m=>m.id===id)
-        if(card)detail(card,true)
+        if(card){
+          if(tray.includes(card))selectMedal(card)
+          detail(card,true)
+        }
       }
       banner.disabled=false
     }
   }
   $('#replays').textContent=state.newReplays.length?'Replays · '+state.newReplays.length+' new':'Replays'
 
-  const waiting=fresh.length&&!state.items.length
-  const latest=state.items[0]?.day.slice(0,4)||state.today.slice(0,4)
-  const year=moments(latest)
-  const themes=new Set(year.map(m=>m.theme))
-  $('#hero').innerHTML=landscape()+`<div class="eyebrow">${year.length?'Year in review':'Welcome to Keepsake'}</div>
-    <h2>${year.length?'Your '+latest+' Replay':waiting?'A moment to remember':'A life in little moments'}</h2>
-    <p>${year.length?total(year.length)+' across '+themes.size+' theme'+(themes.size===1?'':'s'):waiting?'Your first surprise is ready below.':state.sources.length?'Discovery is on. New achievements will appear here.':'Choose what your agent can notice.'}</p>
-    <button>${year.length?icon('play',true,15)+' Play replay':'Discovery settings'}</button>`
-  $('#hero button').onclick=()=>year.length?play(latest):privacy()
-  $('#hero').hidden=future
-  $('#collection').classList.toggle('active',!replays&&!future)
-  $('#future').classList.toggle('active',future)
+  const latest=state.items[0]?.day.slice(0,4)
+  const annual=$('#annual')
+  annual.hidden=!latest
+  annual.textContent=latest?'✦ '+latest+' Replay':''
+  annual.onclick=()=>play(latest)
+  if(future||replays){
+    tray=[]
+    selectMedal(null)
+  }
+  $('#grid').classList.toggle('tray',!replays&&!future)
+  $('#kicker').textContent=future?'Looking ahead':replays?'Month by month · Year by year':'The private collection'
+  const current=future?'future':replays?'replays':'collection'
+  for(const tab of document.querySelectorAll('nav button'))tab.setAttribute('aria-current',tab.id===current?'page':'false')
   $('#journeys').hidden=!future
   $('#grid').hidden=future
-  $('#replays').classList.toggle('active',replays)
-  $('h1').textContent=future?'Your journeys':replays?'Your replays':'Your collection'
-  $('.controls').hidden=replays||future
+  $('h1').textContent=future?'Your journeys':replays?'Your replays':'My medals'
+  $('.controls').hidden=replays||future||!state.items.length
   const filter=$('#theme'), selected=filter.value
   const all=[...new Set(state.items.map(m=>m.theme))].sort()
   filter.innerHTML='<option value="">All themes</option>'+all.map(t=>`<option>${escapeText(t)}</option>`).join('')
@@ -152,42 +163,79 @@ function renderGrid(){
     $('#count').textContent=periods.length
     grid.innerHTML=periods.map(p=>{
       const group=moments(p)
-      return `<button class="card open recap" data-period="${p}"><div>${group.slice(0,3).map(badge).join('')}</div>
-        <h3>${periodLabel(p)}</h3><div class="muted">${total(group.length)} · ${state.newReplays.includes(p)?'New':state.ready.includes(p)?'Ready':'So far'}</div></button>`
+      return `<button class="card open recap" data-period="${p}"><div class="stack">${group.slice(0,3).map(badge).join('')}</div>
+        <h3>${periodLabel(p)}</h3>${p.length===4?'<div class="eyebrow">✦ Star Atlas</div>':''}<div class="muted">${total(group.length)} · ${state.newReplays.includes(p)?'New':state.ready.includes(p)?'Ready':'So far'}</div></button>`
     }).join('')
   }else{
-    const list=state.items.filter(m=>(!starred||m.favorite)&&(!$('#theme').value||m.theme===$('#theme').value)&&
+    tray=state.items.filter(m=>(!starred||m.favorite)&&(!$('#theme').value||m.theme===$('#theme').value)&&
       [m.title,m.story,m.theme,m.series].join(' ').toLowerCase().includes(query))
-    if($('#order').selectedIndex)list.reverse()
-    $('#count').textContent=list.length
-    grid.innerHTML=list.map(m=>`<article class="card">
-      <button class="open" data-id="${m.id}">${badge(m)}<h3>${escapeText(m.title)}</h3>
-      <span class="meta"><span>${escapeText(m.theme)}</span><i></i><span>${dateLabel(m.day)}</span></span></button>
-      <button aria-label="Favorite ${escapeText(m.title)}" aria-pressed="${!!m.favorite}" class="icon pin ${m.favorite?'on':''}" data-pin="${m.id}">${icon('favorite',m.favorite)}</button></article>`).join('')
+    if($('#order').selectedIndex)tray.reverse()
+    $('#count').textContent=tray.length
+    grid.innerHTML=tray.map(m=>`<article class="medal">
+      <button class="open" data-id="${m.id}" aria-pressed="false">${badge(m)}<span>${escapeText(m.title)}</span></button>
+      <button aria-label="Favorite ${escapeText(m.title)}" aria-pressed="${!!m.favorite}" class="icon pin ${m.favorite?'on':''}" data-pin="${m.id}">${icon('favorite',m.favorite,16)}</button></article>`).join('')
+    selectMedal(tray.find(m=>m.id===selectedId)||tray[0])
   }
   if(!grid.children.length&&!(state.fresh.length&&!state.items.length)){
     grid.innerHTML=state.items.length?'<div class="empty"><h3>No matching achievements</h3><p>Try a different search or filter.</p><button class="btn">Clear filters</button></div>':
       `<div class="empty"><h3>${replays?'Your first replay starts here':'Your first story is still ahead'}</h3><p class="muted">Once an achievement unlocks, you can revisit its story and play the month or year it belongs to.</p></div>`
-    if($('.empty button'))$('.empty button').onclick=()=>{starred=false;$('#theme').value='';$('#search').value='';renderGrid()}
+    if(state.items.length)$('#grid .empty button').onclick=()=>{starred=false;$('#theme').value='';$('#search').value='';renderGrid()}
+    else if(!state.sources.length){
+      $('#grid .empty').insertAdjacentHTML('beforeend','<button class="btn">Discovery settings</button>')
+      $('#grid .empty button').onclick=privacy
+    }
   }
 }
-$('#grid').onclick=e=>{
+function selectMedal(m){
+  const exhibit=$('#exhibit')
+  exhibit.hidden=!m
+  if(!m){exhibit.replaceChildren();return}
+  selectedId=m.id
+  $('.medal [aria-pressed=true][data-id]')?.setAttribute('aria-pressed',false)
+  $(`[data-id="${m.id}"]`).setAttribute('aria-pressed',true)
+  exhibit.innerHTML=`${badge(m)}<div class="eyebrow">${escapeText(m.theme)} · ${dateLabel(m.day)}</div>
+    <h2>${escapeText(m.title)}</h2><p>${escapeText(m.story)}</p>
+    <button id="read">Read in Field Journal ${icon('next',false,16)}</button>`
+  $('#read').onclick=()=>detail(m)
+}
+$('#grid').onclick=async e=>{
   const button=e.target.closest('button')
   if(!button)return
   const {id,pin,period}=button.dataset
-  if(id)detail(state.items.find(m=>m.id==id))
-  if(pin)update({action:'favorite',id:+pin})
+  if(id){
+    const m=tray.find(m=>m.id===+id)
+    const read=selectedId===m.id||matchMedia('(max-width:760px)').matches
+    selectMedal(m)
+    if(read)detail(m)
+  }
+  if(pin&&await update({action:'favorite',id:+pin})){
+    const target=$(`[data-pin="${pin}"]`)||$('#favorites')
+    target.focus()
+  }
   if(period)play(period)
 }
-function detail(m,reveal=false){
+function detail(m,reveal=false,pages=tray.includes(m)?tray:state.items){
   const group=seriesFor(m)
-  modal(`<div class="center ${reveal?'reveal':''}">
-    ${reveal?'<div class="eyebrow">✦ &nbsp; Achievement unlocked &nbsp; ✦</div>':''}
-    ${badge(m)}<div class="eyebrow">${escapeText(m.theme)}</div>
-    <h2 id="title">${escapeText(m.title)}</h2><div class="muted">${dateLabel(m.day)} · From ${m.source}</div>
-    <p>${escapeText(m.story)}</p></div>
+  const i=pages.indexOf(m)
+  modal(`<section class="journal ${reveal?'reveal':''}">
+    <div class="folio eyebrow">${reveal?badge(m):''}Field Journal ${reveal?' · Achievement unlocked':''}</div>
+    <div class="spread">
+      <figure class="print">${illustration(m,true)}<figcaption>${dateLabel(m.day)}</figcaption></figure>
+      <div class="entry" aria-live="polite">
+        <div class="eyebrow">A page from ${m.day.slice(0,4)} · ${escapeText(m.source)}</div>
+        <h2 id="title">${escapeText(m.title)}</h2>
+        <p>${escapeText(m.story)}</p><span class="stamp">${escapeText(m.theme)}</span>
+      </div>
+    </div>
     ${group.length>1?`<button id="journey">${icon('play',true,16)}<span>${escapeText(m.series)}<small>Milestone ${group.indexOf(m)+1} of ${group.length} · Play series</small></span></button>`:''}
-    <div class="actions"><button class="btn" id="edit">Edit</button>${state.items.length>1?'<button class="btn" id="merge">Merge</button>':''}<button class="btn primary" id="share">${icon('share',false,17)} Share card</button></div>`)
+    <div class="row pager">
+      <button id="prev" ${i===0?'disabled':''}>${icon('back')} Previous</button>
+      <span class="eyebrow">Page ${i+1} / ${pages.length}</span>
+      <button id="next" ${i===pages.length-1?'disabled':''}>Next ${icon('next')}</button>
+    </div>
+    <div class="actions"><button class="btn" id="edit">Edit</button>${state.items.length>1?'<button class="btn" id="merge">Merge</button>':''}<button class="btn primary" id="share">${icon('share',false,17)} Share card</button></div></section>`)
+  $('#prev').onclick=()=>detail(pages[i-1],false,pages)
+  $('#next').onclick=()=>detail(pages[i+1],false,pages)
   if($('#journey'))$('#journey').onclick=()=>play(null,0,group)
   if($('#merge'))$('#merge').onclick=()=>mergeCards(m)
   $('#edit').onclick=()=>edit(m)
@@ -311,8 +359,71 @@ function recapSummary(group){
   }
   return [...new Set(group.map(x=>x.theme))].join(' · ')
 }
+// Use a fixed-size window so the constellation never crowds its labels.
+const starHeights=[40,70,24,54,18,65]
+function constellation(group,start){
+  const page=group.slice(start,start+starHeights.length)
+  const points=page.map((_,i)=>[50+(i-(page.length-1)/2)*15,starHeights[i]])
+  return `<div class="sky"><div class="map"><svg aria-hidden="true" viewBox="0 0 800 320" preserveAspectRatio="none">
+    ${repeat(100,i=>`<circle cx="${i*83%797}" cy="${i*i*17%317}" r="${.4+i%4*.32}" fill="#e4d9ff" opacity="${.25+i%5*.12}"/>`)}
+    <g stroke="#c6c4ff44" fill="none">
+      <ellipse cx="400" cy="156" rx="373" ry="116" transform="rotate(-8 400 156)"/>
+      <ellipse cx="400" cy="156" rx="290" ry="113" transform="rotate(14 400 156)"/>
+      <polyline points="${points.map(([x,y])=>x*8+','+y*3.2).join(' ')}" stroke="#dfd2a7ac" stroke-width="1.5" stroke-dasharray="5 5"/>
+    </g></svg>
+    ${page.map((m,i)=>`<button style="left:${points[i][0]}%;top:${points[i][1]}%" data-star="${start+i}" aria-pressed="false" aria-label="${escapeText(m.title)} · ${dateLabel(m.day)}">
+      <i aria-hidden="true">✦</i><span>${escapeText(m.title)}</span></button>`).join('')}
+  </div></div>`
+}
+
+function starAtlas(year,group){
+  const n=group.length
+  modal(`<section class="atlas">
+    <div class="folio"><span class="eyebrow">Star Atlas · ${year}</span>
+      <select id="index" aria-label="Jump to a story">${group.map((item,j)=>`<option value="${j}">${j+1}. ${dateLabel(item.day)} · ${escapeText(item.title)}</option>`).join('')}
+      <option value="${n}">Year in review</option></select></div>
+    <div id="chart"></div>
+    <div class="legend" aria-live="polite"></div>
+    <div class="row pager">
+      <button id="prev">${icon('back')} Previous</button>
+      <button id="share">${icon('share',false,17)} Share recap</button>
+      <button id="next"></button>
+    </div></section>`)
+  const index=$('#index')
+  let chartStart
+  function show(i){
+    const m=group[i]
+    const focused=document.activeElement.matches('[data-star]')
+    index.value=i
+    const start=Math.floor(Math.min(i,n-1)/starHeights.length)*starHeights.length
+    if(chartStart!==start){
+      $('#chart').innerHTML=constellation(group,start)
+      chartStart=start
+    }
+    for(const star of document.querySelectorAll('[data-star]'))star.setAttribute('aria-pressed',+star.dataset.star===i)
+    $('.legend').innerHTML=`${m?badge(m):''}<div>
+      <div class="eyebrow">${m?`${i+1} / ${n} · ${escapeText(m.theme)} · ${dateLabel(m.day)}`:'Year in review'}</div>
+      <h2 id="title">${m?escapeText(m.title):total(n)}</h2>
+      <p>${escapeText(m?m.story:recapSummary(group))}</p></div>`
+    if(!i&&document.activeElement===$('#prev'))$('#next').focus()
+    $('#prev').disabled=i===0
+    $('#next').innerHTML=`${m?i===n-1?'Finish':'Next':'Replay'} ${icon('next')}`
+    if(focused)($(`[data-star="${i}"]`)||$('#next')).focus()
+  }
+  index.onchange=()=>show(+index.value)
+  $('#chart').onclick=e=>{
+    const star=e.target.closest('[data-star]')
+    if(star)show(+star.dataset.star)
+  }
+  $('#prev').onclick=()=>show(+index.value-1)
+  $('#next').onclick=()=>show((+index.value+1)%(n+1))
+  $('#share').onclick=()=>share(group,year)
+  show(0)
+}
+
 function play(period,i=0,group=moments(period)){
   if(i===0&&state.newReplays.includes(period))update({action:'seen',period})
+  if(period?.length===4)return starAtlas(period,group)
   const m=group[i], n=group.length
   const label=period?periodLabel(period):group[0].series
   modal(`<div class="eyebrow">${escapeText(label)} ${period?'Replay':'· Series'}</div>
@@ -374,7 +485,7 @@ function share(group,period){
     try{
       const images=await Promise.all(rows.map(async r=>{
         const img=new Image()
-        img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(patch(r.m))
+        img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(illustration(r.m))
         await img.decode()
         return img
       }))

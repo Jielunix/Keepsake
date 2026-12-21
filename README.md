@@ -1,10 +1,10 @@
 # Keepsake
 
-[Release log](CHANGELOG.md) · [Dark gallery preview](dark.png) · [Design review](DESIGN.md)
+[Release log](CHANGELOG.md) · [Dark Cabinet](dark.png) · [Field Journal](journal.png) · [Star Atlas](atlas.png) · [Gallery design](DESIGN.md)
 
 A private achievement collection for Codex and Hermes Agent. Ordinary conversations can turn into illustrated stories, revealed hours later. There’s no achievement catalog, score or streak to maintain.
 
-![Keepsake gallery showing fictional milestones and a yearly replay](preview.png)
+![Cabinet showing twelve fictional medals and the story behind Above the Clouds](preview.png)
 
 ## Try it in a minute
 
@@ -14,13 +14,20 @@ Run these commands from the directory containing this README. Use Python 3.10+ w
 python3 keepsake demo
 ```
 
-This opens a disposable collection with twelve fictional stories. Choose **Reveal**, then **Finding my way outdoors** to play a two-milestone series. Open [Journeys](journeys.png) to try a visible goal and a hidden one. Try merging two cards or saving a replay as a PNG. The demo and its preferences disappear when you stop the command with Ctrl+C. If the browser doesn't open automatically, use the private URL printed in the terminal.
+This opens a disposable collection with twelve fictional stories. If the browser doesn't open automatically, use the private URL printed in the terminal. The demo and its preferences disappear when you stop the command with Ctrl+C.
 
-## Upgrading to 0.4
+1. Choose **Reveal** to open *Above the Clouds* in the Field Journal. Select **Finding my way outdoors** to play its two linked milestones.
+2. Close the journal and select **Adventure** in the Cabinet. Choose a medal and **Read in Field Journal** to page through just those stories.
+3. Choose the year beside Settings to open the Star Atlas. Try a star, then use the dated list to jump to the last story. **Share recap** lets you review a PNG of the year.
+4. Open [Journeys](journeys.png) to see a visible goal and a hidden one.
 
-Close both agents and the gallery. For Codex run `codex plugin remove keepsake@keepsake-local` followed by `codex plugin add keepsake@keepsake-local` from the updated marketplace. For Hermes, disable the plugin and replace its installed copy as described below. Restart, review any changed hooks and refresh cached tools. The new `discover_keepsake` tool forwards eligible live excerpts to the optional discovery model.
+## Upgrading to 0.5
 
-On first use the SQLite file is upgraded in place. Your collection, pending unlocks, permissions and history checkpoints carry over. Existing installations default to the host model and system appearance. No additional provider is contacted unless you explicitly select one.
+**From 0.4**, restart the gallery from the updated checkout and open its new private URL. The gallery uses the same database, permissions and appearance settings. The agent tools are unchanged.
+
+**From an earlier version**, close both agents and the gallery. For Codex run `codex plugin remove keepsake@keepsake-local` followed by `codex plugin add keepsake@keepsake-local` from the updated marketplace. For Hermes, disable the plugin and replace its installed copy as described below. Restart, review any changed hooks and refresh cached tools. The `discover_keepsake` tool introduced in 0.4 forwards eligible live excerpts to the optional discovery model.
+
+On first use the SQLite file is upgraded in place. Your collection, pending unlocks, permissions and history checkpoints carry over. Installations predating 0.4 default to the host model and system appearance. No additional provider is contacted unless you explicitly select one.
 
 ## Set up your collection
 
@@ -56,7 +63,17 @@ hermes plugins enable keepsake
 
 Start a new local CLI chat. If you use a custom tool selection, enable the `keepsake` toolset in `hermes tools`. The discovery hook skips child sessions and named messaging platforms. Use a single-user local profile. This prototype has no per-sender storage isolation. To stop using it run `hermes plugins disable keepsake`. To update, disable it, move the old plugin directory aside, and repeat the installation.
 
-## Appearance
+## Browsing the gallery
+
+**Cabinet** opens with a tray of medals. Search titles, stories, themes and series, filter by theme, show favorites or change the date order. Choose a medal to display its story. Select it again or choose **Read in Field Journal**. On narrow screens, tapping a medal opens the journal directly.
+
+**[Field Journal](journal.png)** pairs each story with a dated print and a theme stamp. **Previous** and **Next** follow the order and filters you used in the Cabinet. Use **Edit**, **Merge** or **Share card** on the page you want. Linked stories also offer **Play series**.
+
+**[Star Atlas](atlas.png)** opens from the latest year in the header or any year under **Replays**. The path follows accomplishment dates, with up to six stars in view. Select a star to read its story, use the dated list to jump anywhere in the year, or choose **Next** to continue across groups. **Finish** shows the year in review. **Share recap** starts with the whole revealed year, including stars outside the current view. Monthly replays and series keep their smaller player.
+
+In a journal or replay, use the left and right arrow keys to move between stories and Escape to close. When the dated list has focus, use its native keyboard controls. The gallery respects reduced motion.
+
+### Appearance
 
 In **Settings → Appearance**, choose **System default**, **Light** or **Dark**. The preview updates immediately. Choose **Save preferences** to keep it, or close the dialog to discard it. System mode follows changes to the device theme. Preferences are stored with the collection, so they survive a gallery restart and a change of local port. Exported PNGs keep their existing paper palette.
 
@@ -103,11 +120,11 @@ Historical achievements are ready to **Reveal** immediately. The agent should us
 
 ## How discovery works
 
-For normal live discovery the agent considers newly available evidence from enabled sources already in context. Keepsake uses the host model and its normal tool budget. There is no separate model client or scheduler. After a new live card is queued, a four-hour cooldown suppresses ordinary discovery prompts unless active journeys need attention. Retrospective reviews can continue independently.
+For normal live discovery the agent considers newly available evidence from enabled sources already in context. By default the host model evaluates that evidence during a normal turn. If you selected a separate model, the host forwards the excerpt through the discovery tool. After a new live card is queued, a four-hour cooldown suppresses ordinary discovery prompts unless active journeys need attention. Retrospective reviews can continue independently.
 
 The agent looks for changes that matter to the person. Returning to painting after a difficult year, making a first friend in a new city, or learning to rest without checking work can be significant. A streak, a plan to paint or somebody else's success is insufficient. The agent must provide a short explanation of what grounds the recognition. Keepsake rejects empty or copied explanations and discards them after validation. The selected model judges truth and significance. The host supplies the source. It can make mistakes. Its provider, approvals and tool traces may expose a submission before the reveal.
 
-The agent writes a title, story and theme in the user's language and picks one of twelve illustrated motifs. The wording affects the colors, stitching and stars.
+The agent writes a title, story and theme in the user's language and picks one of twelve illustrated motifs. The wording affects the enamel colors and stars. The medal and journal print use the same illustration.
 
 ### Journeys and hidden achievements
 
@@ -125,13 +142,13 @@ The **Journeys** tab shows visible goals and generic placeholders for hidden one
 
 For new live achievements, the event hash sets a 6–24 hour delay. The hooks check only the current message for simple focus, privacy and urgency signals. They skip discovery on those signals and slash commands. A few short English and Chinese closings, such as “Thanks!” or “晚安”, allow a single count-only chat hint if the agent considers the timing appropriate. Other messages stay free of unlock hints. This is a timing heuristic. Use the source switches for reliable control.
 
-Open the gallery and choose **Reveal** when ready. Unopened cards stay out of the displayed collection, search, series and exports. After the delay the local gallery response contains the card, so the reveal is a presentation choice, not access control. A visible gallery checks at midnight, on focus and every five minutes while it knows about pending cards. No background process runs while everything is closed.
+Open the gallery and choose **Reveal** when ready. Unopened cards stay out of the Cabinet, search results, journal pages, series, replays and exports. After the delay the local gallery response contains the card, so the reveal is a presentation choice, not access control. A visible gallery checks at midnight, on focus and every five minutes while it knows about pending cards. No background process runs while everything is closed.
 
 **Replays** groups revealed stories by month and year. When a local calendar period ends, the next gallery check or eligible chat closing marks its replay ready. The new indicator stays until you play it. Late reveals join their original period. Dates default to the day of discovery when unknown. Edits, merges and deletions update future replays.
 
 ## Privacy and sharing
 
-- **Manage the collection** with search, theme filters and favorites. Open a badge and choose **Edit** to correct or delete it. Turn off all sources to pause new submissions. Use **Clear pending** separately to discard queued moments.
+- **Manage the collection** with search, theme filters and favorites. Open the story in the Field Journal and choose **Edit** to correct or delete it. Turn off all sources to pause new submissions. Use **Clear pending** separately to discard queued moments.
 - **Share deliberately** using **Share card** or **Share recap**. Review titles, choose which achievements to include and optionally include stories. Save the preview as a PNG or use the browser share sheet where available. Large recaps may need several selections. The gallery never posts automatically. Existing exports remain independent copies.
 - **Storage** lives in `~/.keepsake/collection.sqlite3`. It contains unencrypted stories, titles, themes, motif names, source labels, dates, series names, event hashes including merged aliases, locked goals and their conditions, review checkpoints, record hashes, appearance, discovery model ID, approved endpoint and status fields. The plugin doesn't store raw conversations or project files. Tool calls and model context remain subject to your agent's provider and logging settings. Disable discovery for sensitive work. The source switches govern Keepsake and do not change the host's own access.
 - **Local access** uses a loopback-only server with a random URL token. Keep the URL private. No third-party scripts, fonts, analytics or image requests are used. To erase all data, stop both agents and the gallery and delete the collection directory. Uninstalling an integration leaves the collection intact. For isolation set `KEEPSAKE_HOME` to a private directory in every participating process, including the hook and MCP server if the host filters environment variables.
@@ -142,10 +159,10 @@ Open the gallery and choose **Reveal** when ready. Unopened cards stay out of th
 python3 -m unittest -v
 ```
 
-The tests use temporary databases and simulated time. They cover source enforcement, upgrades, pending privacy, duplicate matching, merging, progression, year-end rollover, focus and cooldown behavior, reveal acknowledgments, editing, deletion, model routing, failure handling, appearance persistence, locked goals, history permissions, batch retries, changed memory, date preservation and both adapters. To evaluate the host model separately, use a disposable profile and fictional data. Compare a first-person milestone with a plan, a quoted story and a routine task. Check the pending count before and after each. Try disabled sources and a repeated milestone. Review factual accuracy after the unlock. A tool call alone does not establish that the model judged the moment well.
+For browser checks, follow the [gallery walkthrough](DESIGN.md#checking-the-gallery) using the demo. The Python tests use temporary databases and simulated time. They cover source enforcement, upgrades, pending privacy, duplicate matching, merging, progression, year-end rollover, focus and cooldown behavior, reveal acknowledgments, editing, deletion, model routing, failure handling, appearance persistence, locked goals, history permissions, batch retries, changed memory, date preservation and both adapters. To evaluate the host model separately, use a disposable profile and fictional data. Compare a first-person milestone with a plan, a quoted story and a routine task. Check the pending count before and after each. Try disabled sources and a repeated milestone. Review factual accuracy after the unlock. A tool call alone does not establish that the model judged the moment well.
 
 For another agent, run `python3 /absolute/path/to/keepsake/bridge.py` as a local MCP stdio server. Wire its pre-turn hook to run the same command with `hook` appended, feeding `{"hook_event_name":"UserPromptSubmit","prompt":"<current message>"}` on stdin. Omit the prompt to disable chat hints and local timing checks. Pass the returned `hookSpecificOutput.additionalContext` to the model for that turn. This bridge identifies as Codex. For other hosts, use a separate `KEEPSAKE_HOME` with retrospective review off so Codex history cannot enter their chats. [collection.py](keepsake/collection.py) contains the schema, discovery guidance and storage rules.
 
 ## Design references
 
-[Agent Badges](https://github.com/Aryous/agent-badges) inspired the local collection and yearbook. Keepsake uses the active agent to judge significance, with small local readers for opt-in retrospectives. The integration follows the [Codex plugin packaging guide](https://developers.openai.com/codex/plugins/build) and the [Hermes Agent](https://github.com/NousResearch/hermes-agent) [plugin guide](https://hermesagent.com/docs/developer-guide/plugins). Artwork is generated locally from original SVG illustrations.
+[Agent Badges](https://github.com/Aryous/agent-badges) inspired the local collection and yearbook. Keepsake uses the selected discovery model to judge significance, with small local readers for opt-in retrospectives. The integration follows the [Codex plugin packaging guide](https://developers.openai.com/codex/plugins/build) and the [Hermes Agent](https://github.com/NousResearch/hermes-agent) [plugin guide](https://hermesagent.com/docs/developer-guide/plugins). Artwork is generated locally from original SVG illustrations.

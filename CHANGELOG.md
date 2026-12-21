@@ -1,12 +1,21 @@
 # Keepsake release log
 
+## 0.5.0 · Cabinet, Field Journal and Star Atlas
+
+- Browse medals in the [Cabinet](preview.png). Search, filter, sort and favorite stories while the selected medal stays on display.
+- Open a [Field Journal](journal.png) page to read, edit, merge or share a story. Page through the current selection or play a linked series.
+- Explore yearly replays in the [Star Atlas](atlas.png). Select a star or jump to any dated entry. Monthly replays and series keep their compact player.
+- Added keyboard paging and responsive layouts in System, Light and Dark modes. The reveal animation follows the device’s reduced-motion preference.
+- Only revealed stories appear in journal pages, constellations and share previews. PNGs keep their paper background.
+- No new runtime dependencies, schema changes or agent permissions since 0.4. See [upgrade instructions](README.md#upgrading-to-05).
+
 ## 0.4.0 · Model selection and appearance
 
 - Choose the host agent or a separate Chat Completions model for recognition, goal changes and historical review. Both agents share the choice. Host mode remains the default.
 - Added an explicit destination check before sending evidence to another server. Failed reviews retain their checkpoint. Credentials stay out of gallery settings.
 - Added persistent System, Light and Dark appearance options, including live previews and system changes.
 - Centralized gallery colors, type and badge sizing. Shared images retain their paper background.
-- Added [model setup and upgrade instructions](README.md) and [three design proposals](DESIGN.md). The gallery redesign is awaiting review.
+- Added [model setup and upgrade instructions](README.md) and proposed three gallery designs.
 - Requires updated plugin copies for the new discovery tool. The local database upgrades automatically. No new runtime dependencies.
 
 ## 0.3.0 · Retrospectives and journeys

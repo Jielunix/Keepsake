@@ -1,19 +1,37 @@
-# Collection design review
+# Keepsake gallery design
 
-These proposals explore the same fictional moments. None changes the shipped collection. Each should support light and dark viewing, keyboard access, reduced motion, and the same privacy rules for reveals and exports.
+One collection supports three ways to revisit a moment. Each view uses the same title, story, accomplishment date and illustrated motif.
 
 ## Cabinet
 
-Treat each achievement as a small enamel object. Pick a medal from the tray to bring it into a larger display beside its date and story. A new medal arrives face down and turns over on request. The tray is easy to scan and can keep the existing search, filters and favorites. This is the recommended starting point for a growing collection.
+The [medal tray](preview.png) keeps the selected story visible beside the collection. A brass outline marks the selection. The star in each corner toggles a favorite independently. On a phone the display sits above the tray and a tap opens the journal directly, so reading a medal never requires scrolling back to the display.
+
+A face-down medal shows only the number of available surprises. **Reveal** acknowledges one and opens its journal page. Search, filters, series, replays and exports all use the revealed collection. Hidden goals leave no spaces in the tray or the sky.
 
 ## Field Journal
 
-Make the story the main reward. Each entry pairs a landscape print with a personal recollection and a dated stamp. Turning a page reveals the next memory. A yearly replay reads like a book. A compact index would help people find a specific achievement in a long journal.
+![A dated print and the story of Above the Clouds](journal.png)
+
+The print uses the same drawing as the medal, with a rectangular crop. Its caption gives the accomplishment date. The facing page shows the source, title, recollection and theme. The pages stack on narrow screens. Paging follows the Cabinet selection. A reveal outside that selection opens in the full collection so the new story remains readable without clearing filters.
 
 ## Star Atlas
 
-Place related achievements along paths in a night sky. Selecting a star reveals a memory. A new discovery lights up a connection only when opened. Hidden goals leave no empty slots. This would work particularly well for a replay. A large collection would also need a searchable list and a non-spatial reading order.
+![A dark yearly replay with six connected stars and the first story selected](atlas.png)
 
-## What stays flexible
+Each star represents one opened achievement. The dashed path follows the year from earliest to latest, six entries at a time. The dated list includes every entry and the year summary. This gives readers a way to navigate without relying on position or abbreviated labels. A one-story year has a single star. The recap uses the whole year before the user adjusts the export selection.
 
-The current gallery uses CSS properties for surfaces, typography, accents, badge size and card corners. The original SVG renderer owns illustration palettes and motifs. Keep achievement data independent of surface colors and visual treatment. Selection of custom themes, downloadable styles and a theme editor are outside this release.
+## Rendering and appearance
+
+[art.js](keepsake/art.js) draws the selected motif locally as SVG. [gallery.js](keepsake/gallery.js) builds the tray, journal and replay from the existing gallery response. [gallery.html](keepsake/gallery.html) defines the palettes and layouts. The gallery loads no external fonts, illustrations or scripts.
+
+System, Light and [Dark](dark.png) share the same controls. The green medal display and night sky stay dark in both modes. The journal paper, replay panel and surrounding controls follow the selected appearance. PNG exports use a fixed paper palette. Reduced motion skips the reveal animation.
+
+## Checking the gallery
+
+Run `python3 keepsake demo` with a fresh temporary collection.
+
+1. Check that the Cabinet shows 11 medals. Open the latest year and its share preview. *Above the Clouds* should be absent from both.
+2. Reveal the new achievement. Verify the date, its series and the new count of 12. Filter to Adventure and page through its three stories with the arrow keys.
+3. In the latest year, move from the sixth story to the seventh. Jump to the last story, finish the year and replay it. Check that **Share recap** offers all 11 stories in that year. Open the prior year to check the single star.
+4. Play a month and a series. Save a PNG with one story deselected and check the preview against the saved file.
+5. Switch appearance, close without saving, then save and reload. Check both wide and phone layouts, keyboard focus, Escape and reduced motion.
