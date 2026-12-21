@@ -91,6 +91,32 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 .progress{display:flex;gap:4px;margin:18px 0 9px}
 .progress i{background:#dedee6;height:4px;flex:1;border-radius:4px}
 .progress .done{background:var(--blue)}
+#unlocks,#journey{border-radius:14px;width:100%;padding:14px 20px}
+#unlocks{margin:-12px 0 25px;background:#fff2d5;color:#764617;border:1px solid #edce90;justify-content:space-between;flex-wrap:wrap}
+#unlocks:hover{background:#ffeac0}
+#journey{background:#eaedf8;color:var(--blue);gap:16px;overflow-wrap:anywhere}
+#journey:hover{background:#dfe4f6}
+#other{max-width:100%;width:100%;margin-top:6px}
+.reveal .patch svg{margin:20px auto;filter:drop-shadow(0 4px 16px #e6a54480)}
+@media(prefers-reduced-motion:no-preference){
+  .reveal .patch svg{animation:unlock .68s ease-out}
+  @keyframes unlock{0%{transform:scale(.6) rotate(-16deg);opacity:0}70%{transform:scale(1.1) rotate(4deg)}}
+}
+main:has(#hero[hidden]){padding-top:36px}
+#journeys{padding-bottom:40px}
+#journeys>p{margin-bottom:20px;max-width:52ch}
+.goal{display:flex;gap:24px;align-items:center;background:#fffefa;border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:16px}
+.goal h3{font-size:24px;margin:4px 0 6px}
+.goal p{max-width:54ch}
+.goal .btn{margin-left:auto;flex-shrink:0}
+.lock{width:78px;height:78px;flex-shrink:0;border-radius:50%;background:#eef0fb;display:grid;place-items:center;border:2px dashed #909dd6;color:#40529a}
+.goal.secret .lock{background:#27396d;color:#ffe39d}
+#history{margin:12px 0}
+#history summary{cursor:pointer;font-weight:600}
+#history .check{margin:4px 0}
+#history .check:has(:disabled){opacity:.55}
+@media(max-width:650px){.goal{gap:14px;align-items:flex-start;flex-wrap:wrap;padding:16px}.goal>div{flex:1;min-width:0}.goal .btn{width:100%}.lock{width:54px;height:54px}nav{gap:12px}}
+@media(max-width:380px){nav button{font-size:13px}nav{gap:10px!important}}
 #preview{width:100%;display:block;border-radius:12px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:14px;padding:14px 22px;z-index:5}
 [hidden],#toast:empty{display:none!important}
@@ -103,17 +129,19 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 <body>
 <header><div class="bar">
 <div class="brand"><svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true"><g fill="#354f9e"><path d="M17 1q2 14 16 16-14 2-16 17Q15 19 1 17 15 15 17 1"/><path fill="#e49932" d="M29 0q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7"/></g></svg>Keepsake</div>
-<nav><button id="collection" class="active">Collection</button><button id="replays">Replays</button></nav>
+<nav><button id="collection" class="active">Collection</button><button id="replays">Replays</button><button id="future">Journeys</button></nav>
 <div class="tools"><button class="icon" id="settings" title="Privacy and settings" aria-label="Privacy and settings"></button></div>
 </div></header>
 <main>
 <section id="hero"></section>
+<button id="unlocks" aria-live="polite" hidden></button>
 <div class="row" id="heading"><div class="row"><h1>Your collection</h1><span id="count"></span></div>
 <div class="controls"><input id="search" type="search" hidden placeholder="Search stories…" aria-label="Search stories">
 <button class="icon" id="find" aria-label="Search" title="Search"></button>
 <button class="icon" id="favorites" aria-label="Favorites only" title="Favorites only"></button>
 <select id="theme" aria-label="Filter by theme"></select>
 <select id="order" aria-label="Sort"><option>Newest first</option><option>Oldest first</option></select></div></div>
+<section id="journeys" hidden></section>
 <section class="grid" id="grid"></section>
 </main>
 <dialog aria-labelledby="title"><button class="icon close" aria-label="Close"></button><div id="content"></div></dialog>

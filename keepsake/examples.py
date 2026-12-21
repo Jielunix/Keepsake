@@ -1,6 +1,8 @@
 """Fictional demo, run only in a temporary collection."""
+import time
 from datetime import date
-from collection import database, SOURCES, turn
+
+from collection import SOURCES, database, refresh
 
 EXAMPLES = [
     ("12-14", "Above the Clouds", "The trail disappeared into fog halfway up Mount Si. You kept climbing, and at the top you ate a squashed sandwich in brilliant sunshine.", "Adventure", "summit"),
@@ -19,10 +21,18 @@ EXAMPLES = [
 
 
 def populate():
-    year = date.today().year
+    today = date.today()
+    year = today.year - (today.strftime("%m-%d") < "12-14")
     with database() as db:
         for i, (day, title, story, theme, motif) in enumerate(EXAMPLES):
             db.execute("""INSERT INTO moments(day,title,story,theme,motif,source,due,favorite)
                        VALUES (?,?,?,?,?,?,0,?)""",
                        (f"{year - (i == 11)}-{day}", title, story, theme, motif, SOURCES[i % 3], int(i in (1, 4, 7))))
-    turn()
+        db.execute("UPDATE moments SET series='Finding my way outdoors' WHERE motif IN ('summit','compass')")
+        db.executemany("INSERT INTO goals(source,title,condition,hidden,updated) VALUES ('conversation',?,?,?,0)", [
+            ("The Listening Room", "Play your original song at the neighborhood open mic.", 0),
+            ("An Extra Chair", "Host a neighborhood supper at the community garden.", 1),
+        ])
+        refresh(db, time.time())
+        db.execute("UPDATE moments SET notified=2 WHERE motif!='summit'")
+        db.execute("UPDATE replays SET notified=2 WHERE period!=(SELECT max(period) FROM replays)")
