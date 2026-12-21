@@ -51,7 +51,10 @@ class ThemeTests(unittest.TestCase):
 
     def test_upgrade_and_visual_changes_preserve_discovery(self):
         with database() as db:
-            db.execute("DROP TABLE preferences")
+            for table in ("preferences", "scans", "reviewed", "live", "links", "excluded", "dismissed", "discovery", "goal_records"):
+                db.execute("DROP TABLE "+table)
+            db.execute("ALTER TABLE goals DROP COLUMN target")
+            db.execute("ALTER TABLE moments DROP COLUMN target")
             db.execute("CREATE TABLE preferences(appearance TEXT, model TEXT, endpoint TEXT, last_input TEXT)")
             db.execute("INSERT INTO preferences VALUES('dark','small','https://example.com/chat','hash')")
             db.execute("INSERT INTO settings VALUES('memory')")

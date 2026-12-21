@@ -29,6 +29,14 @@ async function update(body={}){
     const res=await fetch('/gallery',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)})
     if(!res.ok) throw Error(res.status===400?'Check your changes and try again.':'Reopen the gallery using the link in your terminal.')
     const next=await res.json()
+    if(body.action==='status'){
+      state.history=next.history
+      if($('#scan-status')){
+        $('#scan-status').textContent=scanSummary()
+        $('#rescan').disabled=!canRescan()
+      }
+      return true
+    }
     presentation.apply(next.preferences)
     // Keep unopened cards out of search, series and share previews.
     const fresh=next.items.filter(m=>m.fresh)
@@ -42,7 +50,7 @@ async function update(body={}){
     checkTimer=setTimeout(()=>{
       if(document.hidden||dialog.open)refreshDue=true
       else update()
-    },Math.min(midnight,next.pending?300000:Infinity))
+    },Math.min(midnight,next.history.length?30000:next.pending?300000:Infinity))
     return true
   }catch(e){toast(e.message);return false}
 }
@@ -279,16 +287,36 @@ function edit(m){
     <label>Series (optional)<input name="series" list="series-list" maxlength="40" value="${escapeText(m.series)}" placeholder="e.g. Finding my way outdoors"></label>
     <datalist id="series-list">${[...new Set(state.items.map(x=>x.series).filter(Boolean))].map(s=>`<option value="${escapeText(s)}"></option>`).join('')}</datalist>
     <label>Story<textarea name="story" rows="6" maxlength="420" required>${escapeText(m.story)}</textarea></label>
-    <div class="row"><button type="button" class="danger" id="delete">Delete</button><button class="btn primary">Save changes</button></div></form>`)
+    <div class="actions"><button type="submit" class="btn primary">Save changes</button></div></form>
+    <hr><button type="button" class="danger" id="delete">Delete</button>
+    <small>Remove from your collection and replays. It may turn up again.</small>
+    <button type="button" class="danger" id="suppress">Delete and don’t suggest again</button>
+    <small>Keep local matching codes for this event and merged cards, without the story.</small>
+    ${state.links.filter(link=>link.moment===m.id).map(link=>`<button type="button" class="danger" data-erase="${escapeText(link.session)}">Erase linked conversation data · ${escapeText(link.session.slice(0,8))}</button>`).join('')}`)
   $('form').onsubmit=async e=>{
     e.preventDefault()
     const fields=Object.fromEntries(new FormData(e.target))
     fields.story=fields.story.replace(/\s+/g,' ').trim()
     if(await update({action:'edit',id:m.id,...fields}))dialog.close()
   }
-  $('#delete').onclick=async()=>{
-    if(confirm('Permanently delete this achievement from your collection and replays?')&&await update({action:'delete',id:m.id}))dialog.close()
+  for(const action of ['delete','suppress']){
+    $('#'+action).onclick=async()=>{
+      const question=action==='delete'?'Delete this achievement? It can be discovered again.':'Delete and block future matches for this achievement?'
+      if(confirm(question)&&await update({action,id:m.id}))dialog.close()
+    }
   }
+  for(const button of dialog.querySelectorAll('[data-erase]')){
+    button.onclick=async()=>{
+      if(confirm('Erase this conversation’s data from Keepsake? This affects all linked cards, including pending ones. Cards supported elsewhere will keep their date but lose their wording. The original chat is unchanged.')&&
+         await update({action:'erase',id:m.id,session:button.dataset.erase}))dialog.close()
+    }
+  }
+}
+function canRescan(){
+  return state.history.length>0&&!state.history.some(x=>(x.mode==='full'&&!x.status.startsWith('Unavailable'))||x.verification==='Mismatch')
+}
+function scanSummary(){
+  return state.history.map(x=>[x.file,x.mode,x.status,x.verification,x.tokens?x.tokens+' reported tokens':''].filter(Boolean).join(' · ')).join('\n')||'No history sources enabled.'
 }
 function privacy(){
   const labels={conversation:'What you share directly in conversation',project:'Your milestones in projects the agent is working on',memory:'Experiences already recalled by the agent'}
@@ -298,11 +326,10 @@ function privacy(){
     ['codex-memory','memory','Codex saved memory'],
     ['hermes-conversation','conversation','Hermes CLI history'],
     ['hermes-memory','memory','Hermes saved memory']
-  ].map(([option,source,label])=>{
+  ].filter(([option])=>option.startsWith(state.agent+'-')).map(([option,source,label])=>{
     const entries=state.history.filter(x=>x.option===option)
-    const status=entries.map(x=>x.file+' · '+x.status).join(' / ')
     return `<label class="check"><input type="checkbox" data-source="${source}" value="${option}" ${entries.length?'checked':''}>
-      <span>${label}<small>${escapeText(status)}</small></span></label>`
+      <span>${label}</span></label>`
   }).join('')
   const prefs=state.preferences
   const savedMode=!prefs.model?'host':prefs.endpoint===state.codexEndpoint?'codex':'separate'
@@ -311,21 +338,25 @@ function privacy(){
       <label>Interface theme<select id="interface-theme" aria-describedby="theme-hint"></select></label>
       <small id="theme-hint" aria-live="polite"></small>
       <label>Appearance<select id="appearance"><option value="system">System default</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-      <label>Discovery model<select id="mode"><option value="host">Use host agent</option><option value="codex">Use Codex CLI</option><option value="separate">Use separate model</option></select></label>
+      <label>Background scan model<select id="mode"><option value="host">Off · live discovery only</option><option value="codex">Use Codex CLI</option><option value="separate">Use separate model</option></select></label>
       <div id="custom">
         <label>Model ID<input id="model" maxlength="120" value="${escapeText(prefs.model)}" placeholder="Model name on your server"></label>
-        <small id="codex-hint">Uses your signed-in Codex CLI at low reasoning effort. Selected excerpts, active goal conditions and authorized history go to OpenAI. Codex usage limits apply.</small>
-        <small id="server-hint">Selected excerpts, active goal conditions and authorized history batches will go to <b>${escapeText(state.availableEndpoint||'invalid endpoint')}</b>. Set KEEPSAKE_MODEL_URL to change servers.</small>
+        <small id="codex-hint">Uses your signed-in Codex CLI at low reasoning effort. Authorized history and memory excerpts go to OpenAI. Codex usage limits apply.</small>
+        <small id="server-hint">Authorized history and memory excerpts will go to <b>${escapeText(state.availableEndpoint||'invalid endpoint')}</b>. Set KEEPSAKE_MODEL_URL to change servers.</small>
       </div>
-    </div><hr><h3>Privacy & discovery</h3><p>Choose which sources your agents may use. Turn them all off to pause discovery.</p>
+    </div><hr><h3>Privacy & discovery</h3><p>${escapeText(state.agent)} · profile ${escapeText(state.profile)}<br>Live discovery uses the host model. Choose which sources it may use.</p>
     ${Object.entries(labels).map(([s,label])=>`<label class="check"><input type="checkbox" value="${s}" ${state.sources.includes(s)?'checked':''}><span>${s[0].toUpperCase()+s.slice(1)}<small>${label}</small></span></label>`).join('')}
-    <small>The discovery model receives active goal conditions, including hidden ones. Enabled sources can create journeys.</small>
+    <small>The host can see hidden goal conditions. Locked achievements stay until earned or removed by you.</small>
     <details id="history" ${state.history.length?'open':''}><summary>Review history & saved memory</summary>
-    <p>Choose sources above first. Selected excerpts go to your discovery model and may be logged by its provider. In host mode, they enter your eligible local chats. Use only in private chats.</p>
+    <p>Select a scan model and enable matching sources above. The plugin reviews existing records once, then checks for changes in the background. The provider may log excerpts and charge for usage.</p>
     ${historyOptions}
-    <small>Up to 8 records per turn. After catching up, check daily for changes. Uncheck to stop future reviews.</small></details>
+    </details>
+    ${state.agent==='hermes'?`<label class="check"><input id="remove-sources" type="checkbox" ${state.removeSources?'checked':''}><span>Remove achievements when their source conversations are deleted<small>Only confirmed Hermes deletions. Keep cards with other authorized evidence.</small></span></label>`:'<small>Codex does not report confirmed chat deletions to Keepsake. Deleting a chat keeps its cards.</small>'}
     <p class="muted">Stories are local. Your agent and its provider can see tool inputs.</p>
     <button class="btn primary" id="save">Save preferences</button><hr>
+    <h3>Scan progress</h3><small id="scan-status" role="status" style="white-space:pre-line">${escapeText(scanSummary())}</small>
+    <div class="actions"><button id="rescan" class="btn" ${!canRescan()?'disabled':''}>Full retrospective rescan</button></div>
+    <small>Recheck all saved history permissions, including previously reviewed entries. Existing achievements are preserved. Requires a running plugin.</small><hr>
     <div class="row"><span>${state.pending} waiting to unlock</span><button class="danger" id="clear" ${state.pending?'':'disabled'}>Clear pending</button></div>`)
   const displaySettings=presentation.bindSettings(prefs,render)
   const mode=$('#mode'), model=$('#model')
@@ -339,24 +370,40 @@ function privacy(){
   mode.onchange=()=>{
     model.value=mode.value===savedMode?prefs.model:''
     showProvider()
+    sync()
   }
   showProvider()
-  const sourceBoxes=[...document.querySelectorAll('dialog input[type=checkbox]:not([data-source])')]
+  const sourceBoxes=[...document.querySelectorAll('dialog input[type=checkbox]:not([data-source]):not(#remove-sources)')]
   const historyBoxes=[...document.querySelectorAll('#history input')]
   function sync(){
     for(const box of historyBoxes){
-      box.disabled=!sourceBoxes.some(s=>s.checked&&s.value===box.dataset.source)
+      box.disabled=mode.value==='host'||!sourceBoxes.some(s=>s.checked&&s.value===box.dataset.source)
       if(box.disabled)box.checked=false
     }
   }
   sourceBoxes.forEach(box=>box.onchange=sync)
   sync()
+  const removeSources=$('#remove-sources')
+  const rescan=$('#rescan')
+  if(state.history.length){
+    const poll=setInterval(()=>{
+      if(!rescan.isConnected)clearInterval(poll)
+      else if(!document.hidden)update({action:'status'})
+    },5000)
+  }
+  rescan.onclick=async()=>{
+    if(confirm('Run a fresh review of all saved authorized history and memory? This can use significant model quota. Unsaved settings will not apply.')){
+      rescan.disabled=true
+      if(await update({action:'rescan'}))privacy()
+      else rescan.disabled=false
+    }
+  }
   $('#save').onclick=async()=>{
     const name=mode.value==='host'?'':model.value.trim()
     const display=displaySettings()
     // A visual change alone must never reauthorize a provider or resubmit permissions.
     if((display.interfaceTheme!==prefs.interfaceTheme||display.appearance!==prefs.appearance)&&
-       name===prefs.model&&mode.value===savedMode&&
+       name===prefs.model&&mode.value===savedMode&&(!removeSources||removeSources.checked===state.removeSources)&&
        [...sourceBoxes,...historyBoxes].every(box=>box.checked===box.defaultChecked)){
       if(await update({action:'display',...display})){dialog.close();toast('Preferences saved')}
       return
@@ -366,11 +413,10 @@ function privacy(){
       toast('Enter a model ID and check the endpoint.')
       return
     }
-    if(name&&(name!==prefs.model||prefs.endpoint!==endpoint)&&
-      !confirm('Allow Keepsake to send enabled evidence, goal conditions and any authorized history to '+(mode.value==='codex'?'OpenAI via Codex CLI':endpoint)+' for discovery?'))return
     const sources=sourceBoxes.filter(x=>x.checked).map(x=>x.value)
     const history=historyBoxes.filter(x=>x.checked).map(x=>x.value)
-    if(await update({action:'sources',sources,history:history.sort(),...display,model:name,endpoint})){dialog.close();toast('Preferences saved')}
+    if(history.length&&!confirm('Allow ongoing background scans of '+history.join(', ')+' with '+name+' at '+(mode.value==='codex'?'OpenAI via Codex CLI':endpoint)+'? Excerpts can be logged and usage charges may apply.'))return
+    if(await update({action:'sources',sources,history,background:!!history.length,removeSources:!!removeSources?.checked,...display,model:name,endpoint})){dialog.close();toast('Preferences saved')}
   }
   $('#clear').onclick=async()=>{
     if(confirm('Delete all pending achievements?')&&await update({action:'clear'}))privacy()

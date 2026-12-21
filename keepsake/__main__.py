@@ -3,16 +3,18 @@ import json
 import os
 import secrets
 import sys
+import sqlite3
+from contextlib import closing
 import tempfile
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 if __package__:
-    from .collection import gallery
+    from .collection import gallery, collection_path
     from .themes import catalog
 else:
-    from collection import gallery
+    from collection import gallery, collection_path
     from themes import catalog
 
 ROOT = Path(__file__).resolve().parent
@@ -59,13 +61,14 @@ class Gallery(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
                 raise ValueError
-            self.send(json.dumps(gallery(data)), "application/json")
+            self.send(json.dumps(gallery(data, self.server.agent)), "application/json")
         except (ValueError, OverflowError):
             self.send_error(400)
 
 
-def run():
+def run(agent="codex"):
     with HTTPServer(("127.0.0.1", 0), Gallery) as server:
+        server.agent = agent
         server.host = f"127.0.0.1:{server.server_port}"
         server.token = secrets.token_urlsafe()
         url = f"http://{server.host}/#{server.token}"
@@ -77,6 +80,22 @@ def run():
             pass
 
 
+def adopt(agent):
+    # Preserve the shared database. Never guess which profile owns legacy records.
+    path = collection_path(agent)
+    old = path.parent.parent / "collection.sqlite3"
+    if not old.is_file() or path.exists():
+        raise ValueError("Need a legacy collection and an unused profile.")
+    path.parent.mkdir(mode=0o700, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        temp = Path(tmp) / path.name
+        with closing(sqlite3.connect(old.resolve().as_uri()+"?mode=ro", uri=True)) as src, closing(sqlite3.connect(temp)) as dest:
+            src.backup(dest)
+            dest.execute("DELETE FROM settings")
+            dest.commit()
+        os.link(temp, path)
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["demo"]:
         from examples import populate
@@ -84,7 +103,16 @@ if __name__ == "__main__":
             os.environ["KEEPSAKE_HOME"] = folder
             populate()
             run()
-    elif sys.argv[1:]:
-        sys.exit("Usage: python3 keepsake [demo]")
     else:
-        run()
+        args = sys.argv[1:]
+        agent = args[-1] if args else "codex"
+        if agent not in ("codex", "hermes") or args not in ([], [agent], ["adopt", agent]):
+            sys.exit("Usage: python3 keepsake [demo | [adopt] codex | [adopt] hermes]")
+        path = collection_path(agent)
+        if args[:1] == ["adopt"]:
+            adopt(agent)
+        elif not path.exists() and (path.parent.parent / path.name).is_file():
+            print(f"Older collection found. To copy it to this profile, run python3 keepsake adopt {agent} before opening the gallery.")
+            if input("Start a separate empty profile instead? [y/N] ").lower() != "y":
+                sys.exit(0)
+        run(agent)

@@ -12,7 +12,7 @@ Keepsake is a lightweight plugin for AI agents that discovers meaningful achieve
 - Generate personalised achievement names, descriptions and visual representations.
 - Recognise personal growth, learning, creativity, relationships, resilience and life milestones, rather than exclusively rewarding productivity.
 - Avoid fabricated, trivial, repetitive or unjustified achievements.
-- Base achievements on available evidence rather than assumptions.
+- Prefer small, specific milestones grounded in evidence. Running a first Java program can earn “Hello, World!” without implying mastery.
 
 ## 3. Discovery modes
 
@@ -22,13 +22,17 @@ Keepsake is a lightweight plugin for AI agents that discovers meaningful achieve
 - Preserve original accomplishment dates where known.
 - Record scan completion to prevent unnecessary repeated historical scans.
 
+**Incremental discovery**
+- Run initial and incremental reviews independently of new chat prompts while the plugin runs.
+- Analyse only new or changed authorised evidence. Share completed reviews with live discovery where the evidence can be identified.
+
 **Live discovery**
 - Discover achievements naturally during normal agent usage.
 - Process new or changed information incrementally.
 - Avoid interrupting normal agent tasks.
 
 **Manual discovery**
-- Allow users to explicitly request retrospective scans.
+- Allow an explicit full rescan of all authorised history and memory, ignoring prior progress. Preserve existing achievements and edits.
 - Live-discovery hooks must not prevent authorised manual scans.
 - Do not automatically repeat full historical scans daily.
 
@@ -44,7 +48,7 @@ Support:
 
 Compare new achievement candidates against the existing collection. Detect semantic duplicates, merge overlapping achievements and recognise meaningful progression.
 
-Allow users to edit, merge and remove achievements. Adapt to changing goals without treating abandoned goals as failures.
+Allow users to edit, merge and remove achievements. Keep unfinished goals, including hidden ones, indefinitely until the user explicitly removes them. Only confirmed completion unlocks a goal. Never retire one automatically.
 
 ## 5. Notifications
 
@@ -71,7 +75,7 @@ Allow users to edit, merge and remove achievements. Adapt to changing goals with
 
 ## 8. Model configuration and performance
 
-- Make the achievement discovery model independently configurable from the host agent's primary model.
+- Use the host model for live discovery and an independently configurable lightweight model for all scans.
 - Support lightweight models such as GPT-6.2 Sol where available.
 - Verify that the configured model is actually used.
 - Avoid silently falling back to more expensive models.
@@ -95,7 +99,8 @@ Advanced theme editors, theme marketplaces and extensive customisation are not r
 - Analyse only information authorised by the user.
 - Keep personal achievements and source information private by default.
 - Never automatically publish private achievements or replays.
-- Respect user deletion and configuration preferences.
+- Keep achievements independent of chat deletion by default. Offer removal on confirmed source deletion where supported, preserving achievements supported by other authorised evidence.
+- Respect privacy erasure. Distinguish Delete from Delete and don’t suggest again.
 - Handle interrupted scans and model failures without corrupting the achievement collection or creating unnecessary duplicates.
 
 ## 11. Engineering principles

@@ -8,7 +8,8 @@ import unittest
 from datetime import datetime
 from unittest.mock import patch, Mock
 
-from keepsake import register
+from keepsake import register, history
+from keepsake.__main__ import adopt
 from keepsake.collection import database, gallery, save, turn
 
 EVENT = dict(source="conversation", title="Out of the garage", motif="record", theme="Music",
@@ -49,11 +50,22 @@ class CollectionTests(unittest.TestCase):
                 'You played.', 'Music', 'record', 0, 1, 1);
             CREATE TABLE replays (period TEXT PRIMARY KEY, notified INTEGER DEFAULT 0);
         """)
+        old.execute("CREATE TABLE history (agent TEXT, file TEXT, profile TEXT)")
+        old.execute("CREATE TABLE reviewed (agent TEXT, hash TEXT)")
+        old.execute("INSERT INTO history VALUES ('codex','history.jsonl',?)", (history.profile("codex"),))
+        old.execute("INSERT INTO reviewed VALUES ('codex','saved')")
+        old.commit()
         old.close()
+        adopt("codex")
+        with self.assertRaises(ValueError):
+            adopt("codex")
+        with database() as db:
+            self.assertTrue(db.execute("SELECT 1 FROM reviewed WHERE hash='legacy:saved'").fetchone())
+            self.assertFalse(db.execute("SELECT consent FROM discovery").fetchone()[0])
         for _ in range(2):
             state = gallery({})
             card, = state["items"]
-            self.assertEqual(state["sources"], ["memory"])
+            self.assertEqual(state["sources"], [])
             self.assertTrue(card["favorite"])
             self.assertFalse(card["fresh"])
             self.assertEqual(card["series"], "")
@@ -180,19 +192,21 @@ class CollectionTests(unittest.TestCase):
         self.assertFalse(state["items"][0]["fresh"])
         self.assertEqual(gallery(dict(action="seen", period="2025"))["newReplays"], ["2025-12"])
 
-    def test_hermes_hook_and_tool(self):
+    @patch("keepsake.scanner.start")
+    def test_hermes_hook_and_tool(self, start):
         context = Mock()
         register(context)
         hook = context.register_hook.call_args.args[1]
         submit = context.register_tool.call_args_list[0].kwargs["handler"]
         self.assertIn("error", json.loads(submit(EVENT)))
-        self.allow()
+        gallery(dict(action="sources", sources=["conversation"]), "hermes")
         self.assertIsNone(hook(platform="telegram"))
         self.assertEqual(hook(platform="cli", user_message="Urgent outage"), "")
         self.assertIsNone(hook(platform="cli", parent_session_id="child"))
         self.assertIn("keep_moment", hook(platform="cli"))
         self.assertIn("result", json.loads(submit(EVENT)))
-        self.assertEqual(gallery({})["pending"], 1)
+        self.assertEqual(gallery({}, "hermes")["pending"], 1)
+        self.assertEqual(gallery({})["pending"], 0)
 
     def test_codex_hook_and_mcp(self):
         self.allow()

@@ -1,10 +1,17 @@
 # Keepsake release log
 
+## 0.8.0 · Background discovery
+
+- Keep the host model for live discoveries. Choose a separate lightweight model for the initial review, incremental updates and explicit full rescans.
+- Separate collections by agent and profile. [Upgrade an existing collection](README.md#upgrading-to-08) and confirm new permissions before enabling background work.
+- Track scan progress, recover interrupted reviews and check model identity when reported.
+- Keep unearned goals until the user removes them. Recognise individual milestones and give users separate deletion and suppression actions.
+
 ## 0.7.0 · Codex discovery
 
 - Choose a discovery model through the signed-in Codex CLI. Each batch uses a low-effort, ephemeral request. The main chat keeps its own model.
 - Review desktop user messages with a separate opt-in. Existing CLI history permissions stay scoped to the CLI.
-- Refresh installed plugin copies before using these options. See [upgrade instructions](README.md#upgrading-to-07).
+- Refresh installed plugin copies before using these options. See [upgrade instructions](README.md#upgrading-to-08).
 
 ## 0.6.0 · Interface themes
 
