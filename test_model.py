@@ -42,7 +42,7 @@ class ModelTests(unittest.TestCase):
         self.response.read.return_value = json.dumps({"choices":[{"message":{"content":body}}]}).encode()
 
     def test_host_default_and_settings(self):
-        self.assertEqual(gallery({})["preferences"], {"model":"", "endpoint":"", "appearance":"system"})
+        self.assertEqual(gallery({})["preferences"], {"model":"", "endpoint":"", "appearance":"system", "interfaceTheme":"classic"})
         self.assertIn("keep_moment", self.configure("") and turn("Hello"))
         self.assertIn("discover_keepsake", self.configure() and turn("Hello"))
         self.assertEqual(gallery({})["preferences"]["appearance"], "dark")

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "name": "Classic",
+  "layout": "cabinet",
+  "font": "serif",
+  "colors": {
+    "paper": ["#f6f3eb", "#152420"],
+    "ink": ["#203931", "#efeee3"],
+    "muted": ["#546760", "#becbc4"],
+    "accent": ["#235746", "#a1dcc5"],
+    "line": ["#d6d5c5", "#43574f"],
+    "surface": ["#fffdf7", "#1c312a"],
+    "field": ["#fffefa", "#223830"],
+    "input-line": ["#bfc7bc", "#536e62"],
+    "action": ["#1c4c3e", "#a9ddc5"],
+    "action-ink": ["#ffffff", "#122c24"],
+    "action-hover": ["#11372c", "#c3ecd9"],
+    "soft": ["#e3ebe2", "#2a453c"],
+    "hover": ["#d9e3d6", "#38574d"],
+    "chip": ["#e9e7db", "#2a3e36"],
+    "track": ["#deded3", "#425b50"],
+    "pin": ["#747e76", "#9eb4a9"],
+    "gold": ["#89591a", "#edc790"]
+  }
+}

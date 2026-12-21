@@ -8,15 +8,24 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from collection import gallery
+if __package__:
+    from .collection import gallery
+    from .themes import catalog
+else:
+    from collection import gallery
+    from themes import catalog
 
 ROOT = Path(__file__).resolve().parent
 
 
 def page():
-    return (ROOT / "gallery.html").read_text(encoding="utf-8").replace(
-        "/* ART */", (ROOT / "art.js").read_text(encoding="utf-8")).replace(
-        "/* APP */", (ROOT / "gallery.js").read_text(encoding="utf-8"))
+    html = (ROOT / "gallery.html").read_text(encoding="utf-8")
+    for slot, filename in (("BASE CSS", "gallery.css"), ("LAYOUT CSS", "layouts.css"),
+                           ("ART", "art.js"), ("PRESENTATION", "presentation.js"), ("APP", "gallery.js")):
+        html = html.replace(f"/* {slot} */", (ROOT / filename).read_text(encoding="utf-8"))
+    # A label containing a closing script tag must remain plain JSON text.
+    data = json.dumps(catalog()).replace("<", r"\u003c")
+    return html.replace("/* THEMES */", data)
 
 
 class Gallery(BaseHTTPRequestHandler):

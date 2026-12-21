@@ -10,10 +10,11 @@ from datetime import date
 from pathlib import Path
 
 if __package__:
-    from . import history, model
+    from . import history, model, themes
 else:
     import history
     import model
+    import themes
 
 # A chat hint can be skipped by the host. Only the gallery marks a reveal seen.
 SEEN = 2
@@ -116,6 +117,9 @@ def database():
                     endpoint TEXT DEFAULT '', last_input TEXT DEFAULT '')""")
                 db.execute("INSERT INTO preferences DEFAULT VALUES")
                 db.execute("PRAGMA user_version=3")
+            if db.execute("PRAGMA user_version").fetchone()[0] == 3:
+                db.execute("ALTER TABLE preferences ADD COLUMN interface_theme TEXT NOT NULL DEFAULT 'classic'")
+                db.execute("PRAGMA user_version=4")
             db.execute("PRAGMA secure_delete=ON")
             yield db
     finally:
@@ -392,10 +396,19 @@ def gallery(data):
     now = time.time()
     with database() as db:
         action = data.get("action")
-        if action == "sources" and "appearance" in data:
+        if action in ("display", "sources") and ("interfaceTheme" in data or action == "display"):
+            theme_id = data.get("interfaceTheme")
+            if not isinstance(theme_id, str) or theme_id not in themes.catalog():
+                raise ValueError("Unknown interface theme.")
+            db.execute("UPDATE preferences SET interface_theme=?", (theme_id,))
+        if action in ("display", "sources") and ("appearance" in data or action == "display"):
             appearance = data.get("appearance")
+            if appearance not in ("system", "light", "dark"):
+                raise ValueError("Invalid appearance.")
+            db.execute("UPDATE preferences SET appearance=?", (appearance,))
+        if action == "sources" and "appearance" in data:
             name = data.get("model")
-            if appearance not in ("system", "light", "dark") or not isinstance(name, str):
+            if not isinstance(name, str):
                 raise ValueError("Invalid preferences.")
             if name:
                 name = clean(name, 120)
@@ -406,7 +419,6 @@ def gallery(data):
             if (name, url) != (previous["model"], previous["endpoint"]):
                 db.execute("UPDATE history SET ticket=NULL,receipt=NULL,checked=0 WHERE active")
                 db.execute("UPDATE preferences SET model=?,endpoint=?,last_input=''", (name,url))
-            db.execute("UPDATE preferences SET appearance=?", (appearance,))
         if action == "sources":
             sources = data.get("sources")
             if not isinstance(sources, list) or not all(s in SOURCES for s in sources):
@@ -451,10 +463,10 @@ def gallery(data):
                 db.execute("DELETE FROM moments WHERE id=? AND due<=?", target)
             else:
                 db.execute("UPDATE moments SET favorite=1-favorite WHERE id=? AND due<=?", target)
-        elif action is not None:
+        elif action not in (None, "display"):
             raise ValueError("Unknown action.")
         return {
-            "preferences": dict(db.execute("SELECT appearance,model,endpoint FROM preferences").fetchone()),
+            "preferences": dict(db.execute("SELECT appearance,interface_theme AS interfaceTheme,model,endpoint FROM preferences").fetchone()),
             "availableEndpoint": model.endpoint(),
             "notice": refresh(db, now),
             "items": [dict(r) for r in db.execute("""SELECT id,source,day,title,story,theme,motif,favorite,series,notified<2 AS fresh

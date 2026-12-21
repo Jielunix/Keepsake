@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "name": "Scrapbook",
+  "layout": "album",
+  "font": "serif",
+  "colors": {
+    "paper": ["#fcf2e6", "#261c20"],
+    "ink": ["#482b2c", "#fbe6d3"],
+    "muted": ["#80564b", "#d9b7a4"],
+    "accent": ["#9c422d", "#ffb18e"],
+    "line": ["#e9cfb6", "#604045"],
+    "surface": ["#fffbf5", "#39272b"],
+    "field": ["#fffaf3", "#483135"],
+    "input-line": ["#d5b39f", "#805d56"],
+    "action": ["#9e432c", "#ffb795"],
+    "action-ink": ["#fffbf6", "#401e1b"],
+    "action-hover": ["#80301d", "#ffd3b9"],
+    "soft": ["#f6decb", "#5b3531"],
+    "hover": ["#f3d0b7", "#72443e"],
+    "chip": ["#f5decb", "#523333"],
+    "track": ["#e6cdbb", "#6a4a48"],
+    "pin": ["#925e4c", "#e9ae92"],
+    "gold": ["#a34523", "#ffc578"]
+  }
+}

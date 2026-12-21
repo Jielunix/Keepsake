@@ -1,8 +1,20 @@
 # Keepsake gallery design
 
-One collection supports three ways to revisit a moment. Each view uses the same title, story, accomplishment date and illustrated motif.
+Each interface theme presents the same collection, Field Journal and Star Atlas. A story’s theme, such as Adventure, always describes the achievement. The interface theme controls how the gallery displays it.
 
-## Cabinet
+## Collection layouts
+
+**Classic** keeps the Cabinet as the default. The two other layouts open the journal directly from a row or print.
+
+**Library** follows the compact list in [Steam Achievements](https://steamcommunity.com/achievements/620). Each row shows a square crop of the original illustration, title, description and earned date. The date comes from the accomplishment, even when discovery was delayed. The count includes only the revealed stories matching the current filters. Keepsake has no global rarity data or fixed set of achievements to complete.
+
+![Library in dark mode](library.png)
+
+**Scrapbook** emphasizes the recollection. A paper frame, a strip of tape and a dated note sit together on each card. On phones, the cards form a single column.
+
+![Scrapbook in light mode](scrapbook.png)
+
+### Cabinet
 
 The [medal tray](preview.png) keeps the selected story visible beside the collection. A brass outline marks the selection. The star in each corner toggles a favorite independently. On a phone the display sits above the tray and a tap opens the journal directly, so reading a medal never requires scrolling back to the display.
 
@@ -12,7 +24,7 @@ A face-down medal shows only the number of available surprises. **Reveal** ackno
 
 ![A dated print and the story of Above the Clouds](journal.png)
 
-The print uses the same drawing as the medal, with a rectangular crop. Its caption gives the accomplishment date. The facing page shows the source, title, recollection and theme. The pages stack on narrow screens. Paging follows the Cabinet selection. A reveal outside that selection opens in the full collection so the new story remains readable without clearing filters.
+The print uses the same drawing as the medal, with a rectangular crop. Its caption gives the accomplishment date. The facing page shows the source, title, recollection and theme. The pages stack on narrow screens. Paging follows the collection selection. A reveal outside that selection opens in the full collection so the new story remains readable without clearing filters.
 
 ## Star Atlas
 
@@ -20,11 +32,24 @@ The print uses the same drawing as the medal, with a rectangular crop. Its capti
 
 Each star represents one opened achievement. The dashed path follows the year from earliest to latest, six entries at a time. The dated list includes every entry and the year summary. This gives readers a way to navigate without relying on position or abbreviated labels. A one-story year has a single star. The recap uses the whole year before the user adjusts the export selection.
 
-## Rendering and appearance
+## Theme format
 
-[art.js](keepsake/art.js) draws the selected motif locally as SVG. [gallery.js](keepsake/gallery.js) builds the tray, journal and replay from the existing gallery response. [gallery.html](keepsake/gallery.html) defines the palettes and layouts. The gallery loads no external fonts, illustrations or scripts.
+The [bundled files](keepsake/themes) are plain JSON. To try a palette in a development checkout, copy [classic.json](keepsake/themes/classic.json) to `keepsake/themes/sunrise.json`, change `name` to `Sunrise`, and adjust a color pair such as `"accent": ["#903c2d", "#ffb894"]`. Restart the gallery. The file appears in **Settings → Interface theme** without changes to application code. Keep all required fields and test both modes.
 
-System, Light and [Dark](dark.png) share the same controls. The green medal display and night sky stay dark in both modes. The journal paper, replay panel and surrounding controls follow the selected appearance. PNG exports use a fixed paper palette. Reduced motion skips the reveal animation.
+| Field | Version 1 |
+| --- | --- |
+| File name | Stable ID of 1–40 lowercase letters, digits or hyphens beginning with a letter, followed by `.json` |
+| `version` | Integer `1` |
+| `name` | Printable display label of 1–40 characters |
+| `layout` | `cabinet`, `list` or `album` |
+| `font` | `serif` or `sans` for display type |
+| `colors` | All 17 named colors in the example, each a pair of six-digit hex strings ordered light then dark |
+
+[themes.py](keepsake/themes.py) validates the bundled files. Unsupported keys, layouts, fonts and malformed colors fail validation. The loader skips invalid files with a terminal warning. Classic is required. Labels are inserted as plain text. The format has no fields for scripts, markup, CSS rules, file paths or remote assets. A missing saved ID falls back to Classic. The collection stores the ID and appearance separately. A future importer could validate the same portable file without including any stories or settings.
+
+[presentation.js](keepsake/presentation.js) selects the card template and sets CSS properties. [gallery.css](keepsake/gallery.css) supplies shared controls and [layouts.css](keepsake/layouts.css) supplies layout styles. The application owns interaction, accessibility, reveal rules and sharing in [gallery.js](keepsake/gallery.js). New layouts require application code. New palettes can reuse existing layouts.
+
+[art.js](keepsake/art.js) draws the same motif locally as a medal, square or print. The gallery loads no external fonts, illustrations or scripts. The sky stays dark for contrast. PNG exports use a fixed paper palette. Reduced motion skips the reveal animation.
 
 ## Checking the gallery
 
@@ -34,4 +59,5 @@ Run `python3 keepsake demo` with a fresh temporary collection.
 2. Reveal the new achievement. Verify the date, its series and the new count of 12. Filter to Adventure and page through its three stories with the arrow keys.
 3. In the latest year, move from the sixth story to the seventh. Jump to the last story, finish the year and replay it. Check that **Share recap** offers all 11 stories in that year. Open the prior year to check the single star.
 4. Play a month and a series. Save a PNG with one story deselected and check the preview against the saved file.
-5. Switch appearance, close without saving, then save and reload. Check both wide and phone layouts, keyboard focus, Escape and reduced motion.
+5. With a search active, preview Library, then close Settings without saving. Confirm Classic and the same results return. Save Library in Dark mode, reload, and check that selecting a row opens the journal.
+6. Repeat in Scrapbook with Light and System modes. Verify favorites, the hidden journey, yearly stars and PNG selection. Check both wide and phone layouts, keyboard focus, Escape and reduced motion.

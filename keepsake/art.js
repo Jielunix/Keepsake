@@ -21,7 +21,7 @@ function trees(x,y,h,c){
   return `<path transform="translate(${x} ${y}) scale(${h/100})" fill="${c}" d="M-4 0v-16l-22 4 16-24-12 3 15-23-10 4 12-23-6 3L0-100l11 28-6-3 12 23-10-4 15 23-12-3 16 24-22-4V0z"/>`
 }
 let patchId=0
-function illustration(item,print=false){
+function illustration(item,format='medal'){
   let seed=7
   for(const c of item.story+item.title) seed=(Math.imul(seed,31)+c.codePointAt(0))>>>0
   // Vary the enamel palette without tinting the cream border or the highlights.
@@ -78,7 +78,7 @@ function illustration(item,print=false){
   }
   const scene=`<rect width="200" height="200" fill="${light}"/>${illustrations[item.motif]()}
     ${repeat(6,i=>{let a=(i*.58+3.2)+(seed>>(i*3)&7)*.038;return star(100+66*Math.cos(a),100+66*Math.sin(a),4+((seed>>(i*3))&3),white)})}`
-  if(print)return `<svg aria-hidden="true" viewBox="0 26 200 148" stroke-linejoin="round" stroke-linecap="round">${scene}</svg>`
+  if(format!=='medal')return `<svg aria-hidden="true" viewBox="${format==='square'?'12 12 176 176':'0 26 200 148'}" stroke-linejoin="round" stroke-linecap="round">${scene}</svg>`
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
     <defs><clipPath id="${id}"><circle cx="100" cy="100" r="78"/></clipPath>
     <linearGradient id="rim${id}" x2="1" y2="1"><stop stop-color="#ba7928"/><stop offset=".25" stop-color="#fff3c0"/><stop offset=".53" stop-color="#bb843b"/><stop offset=".75" stop-color="#fff1b8"/><stop offset="1" stop-color="#c19045"/></linearGradient></defs>

@@ -21,9 +21,9 @@ This opens a disposable collection with twelve fictional stories. If the browser
 3. Choose the year beside Settings to open the Star Atlas. Try a star, then use the dated list to jump to the last story. **Share recap** lets you review a PNG of the year.
 4. Open [Journeys](journeys.png) to see a visible goal and a hidden one.
 
-## Upgrading to 0.5
+## Upgrading to 0.6
 
-**From 0.4**, restart the gallery from the updated checkout and open its new private URL. The gallery uses the same database, permissions and appearance settings. The agent tools are unchanged.
+**From 0.4 or 0.5**, restart the gallery from the updated checkout and open its new private URL. The database adds one interface theme preference. Existing collections start with Classic and keep their light, dark or system setting. The agent tools and permissions are unchanged.
 
 **From an earlier version**, close both agents and the gallery. For Codex run `codex plugin remove keepsake@keepsake-local` followed by `codex plugin add keepsake@keepsake-local` from the updated marketplace. For Hermes, disable the plugin and replace its installed copy as described below. Restart, review any changed hooks and refresh cached tools. The `discover_keepsake` tool introduced in 0.4 forwards eligible live excerpts to the optional discovery model.
 
@@ -65,17 +65,27 @@ Start a new local CLI chat. If you use a custom tool selection, enable the `keep
 
 ## Browsing the gallery
 
+In **Settings → Interface theme**, choose a layout. Set **Appearance** separately to **System default**, **Light** or **Dark**. Preview either setting immediately, then choose **Save preferences** to keep both. Closing Settings discards the preview. System mode follows the device. The choices stay with the collection across restarts.
+
+| Interface theme | Collection view | Open a story |
+| --- | --- | --- |
+| [Classic](preview.png) (default) | Cabinet with enamel medals and a featured story | Select a medal and choose **Read in Field Journal** |
+| [Library](library.png) | Steam-style achievement rows with square icons, descriptions and earned dates | Select an achievement row |
+| [Scrapbook](scrapbook.png) | Warm album pages with taped prints and dated personal notes | Select a print |
+
+All three views share the same stories, favorites, search, filters, journal and replays. **All themes** in the collection filters story categories such as Adventure. It leaves the interface unchanged. PNGs keep their paper palette.
+
 **Cabinet** opens with a tray of medals. Search titles, stories, themes and series, filter by theme, show favorites or change the date order. Choose a medal to display its story. Select it again or choose **Read in Field Journal**. On narrow screens, tapping a medal opens the journal directly.
 
-**[Field Journal](journal.png)** pairs each story with a dated print and a theme stamp. **Previous** and **Next** follow the order and filters you used in the Cabinet. Use **Edit**, **Merge** or **Share card** on the page you want. Linked stories also offer **Play series**.
+**[Field Journal](journal.png)** pairs each story with a dated print and its category. **Previous** and **Next** follow the current collection order and filters. Use **Edit**, **Merge** or **Share card** on the page you want. Linked stories also offer **Play series**.
 
 **[Star Atlas](atlas.png)** opens from the latest year in the header or any year under **Replays**. The path follows accomplishment dates, with up to six stars in view. Select a star to read its story, use the dated list to jump anywhere in the year, or choose **Next** to continue across groups. **Finish** shows the year in review. **Share recap** starts with the whole revealed year, including stars outside the current view. Monthly replays and series keep their smaller player.
 
 In a journal or replay, use the left and right arrow keys to move between stories and Escape to close. When the dated list has focus, use its native keyboard controls. The gallery respects reduced motion.
 
-### Appearance
+### Theme configuration
 
-In **Settings → Appearance**, choose **System default**, **Light** or **Dark**. The preview updates immediately. Choose **Save preferences** to keep it, or close the dialog to discard it. System mode follows changes to the device theme. Preferences are stored with the collection, so they survive a gallery restart and a change of local port. Exported PNGs keep their existing paper palette.
+The three built-ins use [versioned JSON files](keepsake/themes). Each selects a layout, a heading font and paired light and dark colors. See the [format and example](DESIGN.md#theme-format) for development. The app currently ships bundled themes only. User imports, sharing, editors and marketplaces are outside this release.
 
 ## Choosing a discovery model
 
@@ -150,7 +160,7 @@ Open the gallery and choose **Reveal** when ready. Unopened cards stay out of th
 
 - **Manage the collection** with search, theme filters and favorites. Open the story in the Field Journal and choose **Edit** to correct or delete it. Turn off all sources to pause new submissions. Use **Clear pending** separately to discard queued moments.
 - **Share deliberately** using **Share card** or **Share recap**. Review titles, choose which achievements to include and optionally include stories. Save the preview as a PNG or use the browser share sheet where available. Large recaps may need several selections. The gallery never posts automatically. Existing exports remain independent copies.
-- **Storage** lives in `~/.keepsake/collection.sqlite3`. It contains unencrypted stories, titles, themes, motif names, source labels, dates, series names, event hashes including merged aliases, locked goals and their conditions, review checkpoints, record hashes, appearance, discovery model ID, approved endpoint and status fields. The plugin doesn't store raw conversations or project files. Tool calls and model context remain subject to your agent's provider and logging settings. Disable discovery for sensitive work. The source switches govern Keepsake and do not change the host's own access.
+- **Storage** lives in `~/.keepsake/collection.sqlite3`. It contains unencrypted stories, titles, themes, motif names, source labels, dates, series names, event hashes including merged aliases, locked goals and their conditions, review checkpoints, record hashes, interface theme ID, appearance, discovery model ID, approved endpoint and status fields. The plugin doesn't store raw conversations or project files. Tool calls and model context remain subject to your agent's provider and logging settings. Disable discovery for sensitive work. The source switches govern Keepsake and do not change the host's own access.
 - **Local access** uses a loopback-only server with a random URL token. Keep the URL private. No third-party scripts, fonts, analytics or image requests are used. To erase all data, stop both agents and the gallery and delete the collection directory. Uninstalling an integration leaves the collection intact. For isolation set `KEEPSAKE_HOME` to a private directory in every participating process, including the hook and MCP server if the host filters environment variables.
 
 ## Verification and extension
@@ -159,7 +169,7 @@ Open the gallery and choose **Reveal** when ready. Unopened cards stay out of th
 python3 -m unittest -v
 ```
 
-For browser checks, follow the [gallery walkthrough](DESIGN.md#checking-the-gallery) using the demo. The Python tests use temporary databases and simulated time. They cover source enforcement, upgrades, pending privacy, duplicate matching, merging, progression, year-end rollover, focus and cooldown behavior, reveal acknowledgments, editing, deletion, model routing, failure handling, appearance persistence, locked goals, history permissions, batch retries, changed memory, date preservation and both adapters. To evaluate the host model separately, use a disposable profile and fictional data. Compare a first-person milestone with a plan, a quoted story and a routine task. Check the pending count before and after each. Try disabled sources and a repeated milestone. Review factual accuracy after the unlock. A tool call alone does not establish that the model judged the moment well.
+For browser checks, follow the [gallery walkthrough](DESIGN.md#checking-the-gallery) using the demo. The Python tests use temporary databases and simulated time. They cover source enforcement, upgrades, pending privacy, duplicate matching, merging, progression, year-end rollover, focus and cooldown behavior, reveal acknowledgments, editing, deletion, model routing, failure handling, theme validation and persistence, appearance, locked goals, history permissions, batch retries, changed memory, date preservation and both adapters. To evaluate the host model separately, use a disposable profile and fictional data. Compare a first-person milestone with a plan, a quoted story and a routine task. Check the pending count before and after each. Try disabled sources and a repeated milestone. Review factual accuracy after the unlock. A tool call alone does not establish that the model judged the moment well.
 
 For another agent, run `python3 /absolute/path/to/keepsake/bridge.py` as a local MCP stdio server. Wire its pre-turn hook to run the same command with `hook` appended, feeding `{"hook_event_name":"UserPromptSubmit","prompt":"<current message>"}` on stdin. Omit the prompt to disable chat hints and local timing checks. Pass the returned `hookSpecificOutput.additionalContext` to the model for that turn. This bridge identifies as Codex. For other hosts, use a separate `KEEPSAKE_HOME` with retrospective review off so Codex history cannot enter their chats. [collection.py](keepsake/collection.py) contains the schema, discovery guidance and storage rules.
 

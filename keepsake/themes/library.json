@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "name": "Library",
+  "layout": "list",
+  "font": "sans",
+  "colors": {
+    "paper": ["#dfe6ed", "#1b2838"],
+    "ink": ["#172433", "#f2f5f8"],
+    "muted": ["#465d70", "#a4b4c3"],
+    "accent": ["#075d94", "#66c0f4"],
+    "line": ["#b6c7d5", "#344556"],
+    "surface": ["#f8fafc", "#16202d"],
+    "field": ["#eef3f7", "#293d50"],
+    "input-line": ["#b2c3d0", "#425b71"],
+    "action": ["#17699b", "#1a75b4"],
+    "action-ink": ["#ffffff", "#ffffff"],
+    "action-hover": ["#12537a", "#126196"],
+    "soft": ["#e0effa", "#27455c"],
+    "hover": ["#c9e4f7", "#315770"],
+    "chip": ["#c8dae7", "#30465a"],
+    "track": ["#abc0ce", "#475c70"],
+    "pin": ["#607586", "#93a8ba"],
+    "gold": ["#785600", "#ffc85c"]
+  }
+}

@@ -29,7 +29,7 @@ async function update(body={}){
     const res=await fetch('/gallery',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)})
     if(!res.ok) throw Error(res.status===400?'Check your changes and try again.':'Reopen the gallery using the link in your terminal.')
     const next=await res.json()
-    document.documentElement.dataset.appearance=next.preferences.appearance
+    presentation.apply(next.preferences)
     // Keep unopened cards out of search, series and share previews.
     const fresh=next.items.filter(m=>m.fresh)
     const items=next.items.filter(m=>!m.fresh)
@@ -63,7 +63,7 @@ dialog.onkeydown=e=>{
 $('.close').innerHTML=icon('close')
 $('.close').onclick=()=>dialog.close()
 dialog.addEventListener('close',()=>{
-  if(state)document.documentElement.dataset.appearance=state.preferences.appearance
+  if(state&&presentation.apply(state.preferences))render()
   $('#content').replaceChildren()
   document.body.append($('#toast'))
   if(refreshDue)update()
@@ -120,12 +120,14 @@ function render(){
     selectMedal(null)
   }
   $('#grid').classList.toggle('tray',!replays&&!future)
-  $('#kicker').textContent=future?'Looking ahead':replays?'Month by month · Year by year':'The private collection'
+  const layout=presentation.layout
+  $('#collection').textContent=layout.tab
+  $('#kicker').textContent=future?'Looking ahead':replays?'Month by month · Year by year':layout.kicker
   const current=future?'future':replays?'replays':'collection'
   for(const tab of document.querySelectorAll('nav button'))tab.setAttribute('aria-current',tab.id===current?'page':'false')
   $('#journeys').hidden=!future
   $('#grid').hidden=future
-  $('h1').textContent=future?'Your journeys':replays?'Your replays':'My medals'
+  $('h1').textContent=future?'Your journeys':replays?'Your replays':layout.title
   $('.controls').hidden=replays||future||!state.items.length
   const filter=$('#theme'), selected=filter.value
   const all=[...new Set(state.items.map(m=>m.theme))].sort()
@@ -172,7 +174,7 @@ function renderGrid(){
     if($('#order').selectedIndex)tray.reverse()
     $('#count').textContent=tray.length
     grid.innerHTML=tray.map(m=>`<article class="medal">
-      <button class="open" data-id="${m.id}" aria-pressed="false">${badge(m)}<span>${escapeText(m.title)}</span></button>
+      <button class="open" data-id="${m.id}" ${presentation.layout.exhibit?'aria-pressed="false"':''}>${presentation.layout.card(m)}</button>
       <button aria-label="Favorite ${escapeText(m.title)}" aria-pressed="${!!m.favorite}" class="icon pin ${m.favorite?'on':''}" data-pin="${m.id}">${icon('favorite',m.favorite,16)}</button></article>`).join('')
     selectMedal(tray.find(m=>m.id===selectedId)||tray[0])
   }
@@ -188,8 +190,8 @@ function renderGrid(){
 }
 function selectMedal(m){
   const exhibit=$('#exhibit')
-  exhibit.hidden=!m
-  if(!m){exhibit.replaceChildren();return}
+  exhibit.hidden=!m||!presentation.layout.exhibit
+  if(exhibit.hidden){exhibit.replaceChildren();return}
   selectedId=m.id
   $('.medal [aria-pressed=true][data-id]')?.setAttribute('aria-pressed',false)
   $(`[data-id="${m.id}"]`).setAttribute('aria-pressed',true)
@@ -204,6 +206,7 @@ $('#grid').onclick=async e=>{
   const {id,pin,period}=button.dataset
   if(id){
     const m=tray.find(m=>m.id===+id)
+    if(!presentation.layout.exhibit)return detail(m)
     const read=selectedId===m.id||matchMedia('(max-width:760px)').matches
     selectMedal(m)
     if(read)detail(m)
@@ -220,7 +223,7 @@ function detail(m,reveal=false,pages=tray.includes(m)?tray:state.items){
   modal(`<section class="journal ${reveal?'reveal':''}">
     <div class="folio eyebrow">${reveal?badge(m):''}Field Journal ${reveal?' · Achievement unlocked':''}</div>
     <div class="spread">
-      <figure class="print">${illustration(m,true)}<figcaption>${dateLabel(m.day)}</figcaption></figure>
+      <figure class="print">${illustration(m,'print')}<figcaption>${dateLabel(m.day)}</figcaption></figure>
       <div class="entry" aria-live="polite">
         <div class="eyebrow">A page from ${m.day.slice(0,4)} · ${escapeText(m.source)}</div>
         <h2 id="title">${escapeText(m.title)}</h2>
@@ -298,6 +301,8 @@ function privacy(){
   const prefs=state.preferences
   modal(`<h2 id="title">Settings</h2>
     <div id="preferences">
+      <label>Interface theme<select id="interface-theme" aria-describedby="theme-hint"></select></label>
+      <small id="theme-hint" aria-live="polite"></small>
       <label>Appearance<select id="appearance"><option value="system">System default</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
       <label>Discovery model<select id="mode"><option value="host">Use host agent</option><option value="separate">Use separate model</option></select></label>
       <div id="custom">
@@ -314,9 +319,8 @@ function privacy(){
     <p class="muted">Stories are local. Your agent and its provider can see tool inputs.</p>
     <button class="btn primary" id="save">Save preferences</button><hr>
     <div class="row"><span>${state.pending} waiting to unlock</span><button class="danger" id="clear" ${state.pending?'':'disabled'}>Clear pending</button></div>`)
-  const appearance=$('#appearance'), mode=$('#mode'), model=$('#model')
-  appearance.value=prefs.appearance
-  appearance.onchange=()=>document.documentElement.dataset.appearance=appearance.value
+  const displaySettings=presentation.bindSettings(prefs,render)
+  const mode=$('#mode'), model=$('#model')
   mode.value=prefs.model?'separate':'host'
   mode.onchange=()=>$('#custom').hidden=mode.value==='host'
   mode.onchange()
@@ -332,6 +336,14 @@ function privacy(){
   sync()
   $('#save').onclick=async()=>{
     const name=mode.value==='host'?'':model.value.trim()
+    const display=displaySettings()
+    // A visual change alone must never reauthorize a provider or resubmit permissions.
+    if((display.interfaceTheme!==prefs.interfaceTheme||display.appearance!==prefs.appearance)&&
+       name===prefs.model&&(mode.value==='separate')===!!prefs.model&&
+       [...sourceBoxes,...historyBoxes].every(box=>box.checked===box.defaultChecked)){
+      if(await update({action:'display',...display})){dialog.close();toast('Preferences saved')}
+      return
+    }
     if(mode.value==='separate'&&(!name||!state.availableEndpoint)){
       toast('Enter a model ID and check the endpoint.')
       return
@@ -340,7 +352,7 @@ function privacy(){
       !confirm('Allow Keepsake to send enabled evidence, goal conditions and any authorized history to '+state.availableEndpoint+' for discovery?'))return
     const sources=sourceBoxes.filter(x=>x.checked).map(x=>x.value)
     const history=historyBoxes.filter(x=>x.checked).map(x=>x.value)
-    if(await update({action:'sources',sources,history:history.sort(),appearance:appearance.value,model:name,endpoint:state.availableEndpoint})){dialog.close();toast('Preferences saved')}
+    if(await update({action:'sources',sources,history:history.sort(),...display,model:name,endpoint:state.availableEndpoint})){dialog.close();toast('Preferences saved')}
   }
   $('#clear').onclick=async()=>{
     if(confirm('Delete all pending achievements?')&&await update({action:'clear'}))privacy()
