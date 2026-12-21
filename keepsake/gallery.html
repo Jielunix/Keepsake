@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keepsake · Achievement gallery</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f9f8f4;--ink:#202943;--muted:#636878;--blue:#364fa1;--line:#e2e1dc}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main,.bar{width:min(1120px,91%);margin:auto}
+header{border-bottom:1px solid var(--line);background:#fffefa}
+.bar,nav,.row,.controls,.actions,.brand,button,select,.tools{display:flex;align-items:center;gap:12px}
+.bar{height:76px;justify-content:space-between}
+.brand{font:bold 28px Georgia,serif;letter-spacing:-1.3px;gap:8px}
+nav{align-self:stretch;gap:30px}
+nav button{align-self:stretch;color:var(--muted);position:relative;padding:0 3px;font-size:15px}
+nav button.active{color:var(--blue)}
+nav button.active:after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--blue);border-radius:3px}
+button,select,input,textarea{color:inherit;font:inherit}
+button,select{cursor:pointer;border:none;background:none;padding:0;justify-content:center;font-size:14px;font-weight:550;gap:8px}
+button:hover{color:var(--blue)}
+button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid #7789f2;outline-offset:3px}
+.icon{width:36px;height:36px;border-radius:50%;flex-shrink:0}
+.icon:hover,.icon.active{background:#ebeef9;color:var(--blue)}
+.icon svg,button svg{flex-shrink:0}
+.tools{justify-content:flex-end;min-width:147px;gap:5px}
+#hero{position:relative;isolation:isolate;overflow:hidden;background:#1c2f60;border-radius:21px;color:white;padding:33px 40px;margin:32px 0 36px}
+#hero>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.eyebrow{font-size:11px;letter-spacing:1.8px;font-weight:700;text-transform:uppercase;color:var(--blue)}
+#hero .eyebrow{color:#ffde95;display:flex;align-items:center;gap:8px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.16;font-weight:500;letter-spacing:-.035em}
+h1{font-size:36px}
+#hero h2{font-size:44px;margin:7px 0}
+#hero p{color:#e6e8f8}
+.btn,select{padding:10px 16px;background:white;border:1px solid var(--line);border-radius:10px;min-height:42px}
+.btn:hover,select:hover{border-color:#bac3dd}
+.primary,.primary:hover{background:var(--blue);color:white;border-color:var(--blue)}
+.primary:hover{background:#263e91}
+#hero button{background:#fff7e5;color:#1b2a53;border:none;margin-top:21px;border-radius:50px;padding:10px 19px}
+#hero button:hover{background:#ffde95}
+.row{justify-content:space-between}
+#heading{margin:0 0 20px;flex-wrap:wrap}
+#count{font:600 14px -apple-system,sans-serif;color:var(--muted);border-radius:22px;background:#eeede9;padding:5px 10px;letter-spacing:0}
+.controls{gap:8px}
+.controls .icon{width:40px;height:40px}
+select{max-width:175px;padding:8px 12px;min-height:40px}
+input,textarea{background:white;border-radius:9px;border:1px solid #ceced4;padding:10px 12px;width:100%}
+textarea{resize:vertical}
+#search{width:220px;font-size:14px}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:55px}
+.card{position:relative;text-align:center;border:1px solid var(--line);border-radius:18px;background:#fffefa;box-shadow:0 2px 3px #252b4110;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 8px 20px #252b4110}
+.open{display:block;width:100%;padding:23px 12px 20px;border-radius:inherit}
+.patch svg{width:146px;height:auto;max-width:90%;filter:drop-shadow(0 5px 3px #25253b27);vertical-align:middle}
+.card h3{font-size:22px;margin:15px 0 7px;font-weight:600}
+.meta{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap;color:var(--muted);font-size:13px;font-weight:400}
+.meta i{height:3px;width:3px;background:#a7a7ab;border-radius:3px}
+.pin{position:absolute;right:9px;top:9px;color:#9699a4}
+.pin.on,.pin.on:hover{color:#be7720}
+p,h2,h3,.meta{overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.empty{grid-column:1/-1;padding:60px 18px;text-align:center}
+.empty p{margin:12px auto;max-width:410px}
+.empty button,.center button{margin:auto}
+dialog{width:min(478px,94vw);max-height:92dvh;background:var(--paper);border:none;color:inherit;padding:28px;border-radius:22px;box-shadow:0 15px 75px #0e183938}
+dialog::backdrop{background:#0d163c82;backdrop-filter:blur(4px)}
+dialog h2{font-size:32px;margin:14px 0 10px}
+dialog h3{font-size:23px}
+dialog p{margin:14px 0}
+.close{position:absolute;top:13px;right:13px;background:#ffffffc9;z-index:2}
+.center{text-align:center}
+.center .patch svg{width:190px;margin:8px auto 16px}
+.center p{line-height:1.7;font-size:16px}
+.actions{justify-content:center;flex-wrap:wrap;margin-top:21px;gap:9px}
+.actions button{margin:0}
+label{display:block;font-weight:550;margin:13px 0}
+label input,label textarea{margin-top:5px;font-weight:400}
+.check{display:flex;align-items:center;gap:12px;padding:8px 0}
+.check input{width:19px;height:19px;margin:0;accent-color:var(--blue)}
+small{display:block;font-size:13px;color:var(--muted);font-weight:400}
+.danger{color:#af3232}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.recap{padding:24px 8px}
+.recap .patch svg{width:96px;margin:0 -11px}
+.recap .patch:nth-child(2) svg{transform:translateY(-10px)}
+.recap h3{margin-top:22px}
+.recap .muted{margin-top:5px}
+.progress{display:flex;gap:4px;margin:18px 0 9px}
+.progress i{background:#dedee6;height:4px;flex:1;border-radius:4px}
+.progress .done{background:var(--blue)}
+#preview{width:100%;display:block;border-radius:12px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:14px;padding:14px 22px;z-index:5}
+[hidden],#toast:empty{display:none!important}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}#hero>svg{width:1120px;left:auto;right:-130px}}
+@media(max-width:750px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tools{min-width:auto}.bar{height:66px}nav{gap:10px}.brand{font-size:23px}.controls{flex-wrap:wrap}#hero{padding:25px;margin:22px 0 26px}#hero>svg{right:-190px;opacity:.7}#hero h2{font-size:34px}#hero p{max-width:230px;font-size:14px}.card h3{font-size:19px}.patch svg{width:120px}.pin{top:2px;right:2px}.open{padding:30px 6px 18px}.meta{gap:5px;font-size:12px}h1{font-size:30px}}
+@media(max-width:540px){.bar{height:auto;flex-wrap:wrap;padding-top:12px;gap:3px}nav{order:3;width:100%;gap:24px}nav button{padding:12px 0}#hero>svg{right:-170px;opacity:.8}#hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#17285bc9,transparent);z-index:-1}#hero h2{font-size:31px}#heading{gap:10px}.controls{width:100%;gap:4px}.controls select{flex:1;min-width:0;font-size:12px;padding:6px}#search{width:100%}.card h3{font-size:18px}.card .meta{flex-direction:column;gap:1px}.meta i{display:none}.grid{gap:9px}.patch svg{width:106px}dialog{padding:20px}dialog h2{font-size:28px}.btn{padding:9px 12px}#hero .eyebrow{font-size:10px}.recap .patch svg{width:60px}.recap{padding:20px 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true"><g fill="#354f9e"><path d="M17 1q2 14 16 16-14 2-16 17Q15 19 1 17 15 15 17 1"/><path fill="#e49932" d="M29 0q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7"/></g></svg>Keepsake</div>
+<nav><button id="collection" class="active">Collection</button><button id="replays">Replays</button></nav>
+<div class="tools"><button class="icon" id="settings" title="Privacy and settings" aria-label="Privacy and settings"></button></div>
+</div></header>
+<main>
+<section id="hero"></section>
+<div class="row" id="heading"><div class="row"><h1>Your collection</h1><span id="count"></span></div>
+<div class="controls"><input id="search" type="search" hidden placeholder="Search stories…" aria-label="Search stories">
+<button class="icon" id="find" aria-label="Search" title="Search"></button>
+<button class="icon" id="favorites" aria-label="Favorites only" title="Favorites only"></button>
+<select id="theme" aria-label="Filter by theme"></select>
+<select id="order" aria-label="Sort"><option>Newest first</option><option>Oldest first</option></select></div></div>
+<section class="grid" id="grid"></section>
+</main>
+<dialog aria-labelledby="title"><button class="icon close" aria-label="Close"></button><div id="content"></div></dialog>
+<div id="toast" role="status"></div>
+<script>
+/* ART */
+/* APP */
+</script>
+</body></html>

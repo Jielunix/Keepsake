@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "keepsake": {
+      "command": "python3",
+      "cwd": ".",
+      "args": ["./bridge.py"]
+    }
+  }
+}

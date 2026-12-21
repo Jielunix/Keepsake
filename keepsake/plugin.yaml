@@ -1,0 +1,8 @@
+name: keepsake
+version: 0.1.0
+description: Private personal achievements and replays
+author: Keepsake
+provides_tools:
+  - keep_moment
+provides_hooks:
+  - pre_llm_call
