@@ -29,6 +29,7 @@ async function update(body={}){
     const res=await fetch('/gallery',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)})
     if(!res.ok) throw Error(res.status===400?'Check your changes and try again.':'Reopen the gallery using the link in your terminal.')
     const next=await res.json()
+    document.documentElement.dataset.appearance=next.preferences.appearance
     // Keep unopened cards out of search, series and share previews.
     const fresh=next.items.filter(m=>m.fresh)
     const items=next.items.filter(m=>!m.fresh)
@@ -54,6 +55,7 @@ function modal(html){
 $('.close').innerHTML=icon('close')
 $('.close').onclick=()=>dialog.close()
 dialog.addEventListener('close',()=>{
+  if(state)document.documentElement.dataset.appearance=state.preferences.appearance
   $('#content').replaceChildren()
   document.body.append($('#toast'))
   if(refreshDue)update()
@@ -245,17 +247,32 @@ function privacy(){
     return `<label class="check"><input type="checkbox" data-source="${source}" value="${agent}-${source}" ${entries.length?'checked':''}>
       <span>${agent==='codex'?'Codex':'Hermes'} ${source==='conversation'?'CLI history':'saved memory'}<small>${escapeText(status)}</small></span></label>`
   })).join('')
-  modal(`<h2 id="title">Privacy & discovery</h2><p>Choose which sources your agents may use. Turn them all off to pause discovery.</p>
+  const prefs=state.preferences
+  modal(`<h2 id="title">Settings</h2>
+    <div id="preferences">
+      <label>Appearance<select id="appearance"><option value="system">System default</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label>Discovery model<select id="mode"><option value="host">Use host agent</option><option value="separate">Use separate model</option></select></label>
+      <div id="custom">
+        <label>Model ID<input id="model" maxlength="120" value="${escapeText(prefs.model)}" placeholder="Model name on your server"></label>
+        <small>Selected excerpts, active goal conditions and authorized history batches will go to <b>${escapeText(state.availableEndpoint||'invalid endpoint')}</b>. Set KEEPSAKE_MODEL_URL to change servers.</small>
+      </div>
+    </div><hr><h3>Privacy & discovery</h3><p>Choose which sources your agents may use. Turn them all off to pause discovery.</p>
     ${Object.entries(labels).map(([s,label])=>`<label class="check"><input type="checkbox" value="${s}" ${state.sources.includes(s)?'checked':''}><span>${s[0].toUpperCase()+s.slice(1)}<small>${label}</small></span></label>`).join('')}
-    <small>Enabled sources can create journeys. Both agents receive active goal conditions, including hidden ones, to notice changes.</small>
+    <small>The discovery model receives active goal conditions, including hidden ones. Enabled sources can create journeys.</small>
     <details id="history" ${state.history.length?'open':''}><summary>Review history & saved memory</summary>
-    <p>Choose sources above first. Selected excerpts will enter your next eligible local chats with that agent and may be logged by its provider. Use only in private chats.</p>
+    <p>Choose sources above first. Selected excerpts go to your discovery model and may be logged by its provider. In host mode, they enter your eligible local chats. Use only in private chats.</p>
     ${historyOptions}
     <small>Up to 8 records per turn. After catching up, check daily for changes. Uncheck to stop future reviews.</small></details>
     <p class="muted">Stories are local. Your agent and its provider can see tool inputs.</p>
     <button class="btn primary" id="save">Save preferences</button><hr>
     <div class="row"><span>${state.pending} waiting to unlock</span><button class="danger" id="clear" ${state.pending?'':'disabled'}>Clear pending</button></div>`)
-  const sourceBoxes=[...document.querySelectorAll('dialog input:not([data-source])')]
+  const appearance=$('#appearance'), mode=$('#mode'), model=$('#model')
+  appearance.value=prefs.appearance
+  appearance.onchange=()=>document.documentElement.dataset.appearance=appearance.value
+  mode.value=prefs.model?'separate':'host'
+  mode.onchange=()=>$('#custom').hidden=mode.value==='host'
+  mode.onchange()
+  const sourceBoxes=[...document.querySelectorAll('dialog input[type=checkbox]:not([data-source])')]
   const historyBoxes=[...document.querySelectorAll('#history input')]
   function sync(){
     for(const box of historyBoxes){
@@ -266,9 +283,16 @@ function privacy(){
   sourceBoxes.forEach(box=>box.onchange=sync)
   sync()
   $('#save').onclick=async()=>{
+    const name=mode.value==='host'?'':model.value.trim()
+    if(mode.value==='separate'&&(!name||!state.availableEndpoint)){
+      toast('Enter a model ID and check the endpoint.')
+      return
+    }
+    if(name&&(name!==prefs.model||prefs.endpoint!==state.availableEndpoint)&&
+      !confirm('Allow Keepsake to send enabled evidence, goal conditions and any authorized history to '+state.availableEndpoint+' for discovery?'))return
     const sources=sourceBoxes.filter(x=>x.checked).map(x=>x.value)
     const history=historyBoxes.filter(x=>x.checked).map(x=>x.value)
-    if(await update({action:'sources',sources,history})){dialog.close();toast('Preferences saved')}
+    if(await update({action:'sources',sources,history:history.sort(),appearance:appearance.value,model:name,endpoint:state.availableEndpoint})){dialog.close();toast('Preferences saved')}
   }
   $('#clear').onclick=async()=>{
     if(confirm('Delete all pending achievements?')&&await update({action:'clear'}))privacy()

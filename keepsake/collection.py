@@ -10,9 +10,10 @@ from datetime import date
 from pathlib import Path
 
 if __package__:
-    from . import history
+    from . import history, model
 else:
     import history
+    import model
 
 # A chat hint can be skipped by the host. Only the gallery marks a reveal seen.
 SEEN = 2
@@ -69,7 +70,14 @@ REVIEW = {
         "properties": {"ticket": {"type": "string"},
                        "findings": {"type": "array", "items": FINDING, "maxItems": history.LIMIT}}}
 }
-TOOLS = [TOOL, GOAL, REVIEW]
+DISCOVER = {
+    "name": "discover_keepsake",
+    "description": "Only in separate-model mode. Forward a brief, nonsensitive factual excerpt once. Do not judge or draft achievements.",
+    "parameters": {"type": "object", "additionalProperties": False, "required": ["source", "evidence"],
+        "properties": {"source": TOOL["parameters"]["properties"]["source"],
+                       "evidence": {"type": "string", "maxLength": 1200}}}
+}
+TOOLS = [TOOL, GOAL, REVIEW, DISCOVER]
 
 
 @contextmanager
@@ -102,6 +110,12 @@ def database():
                 db.execute("""CREATE TABLE goals (id INTEGER PRIMARY KEY AUTOINCREMENT,
                     source TEXT, title TEXT, condition TEXT UNIQUE, hidden INTEGER, updated INTEGER)""")
                 db.execute("PRAGMA user_version=2")
+            if db.execute("PRAGMA user_version").fetchone()[0] == 2:
+                db.execute("""CREATE TABLE preferences (
+                    appearance TEXT DEFAULT 'system', model TEXT DEFAULT '',
+                    endpoint TEXT DEFAULT '', last_input TEXT DEFAULT '')""")
+                db.execute("INSERT INTO preferences DEFAULT VALUES")
+                db.execute("PRAGMA user_version=3")
             db.execute("PRAGMA secure_delete=ON")
             yield db
     finally:
@@ -216,18 +230,75 @@ def save(db, data, now, retrospective=False):
     return "Processed privately. Do not announce this submission."
 
 
+def active_goals(db):
+    return [dict(g) for g in db.execute("""SELECT id,condition FROM goals
+            WHERE source IN (SELECT source FROM settings) ORDER BY updated DESC LIMIT 8""")]
+
+
+def cooling_down(db, now):
+    return db.execute("SELECT 1 FROM moments WHERE created>? LIMIT 1", (now-4*3600,)).fetchone() is not None
+
+
 def dispatch(agent, name, args):
     if not isinstance(args, dict):
         raise ValueError("Expected an object.")
     now = time.time()
+    retrospective = name == "review_keepsake"
     with database() as db:
-        if name == "keep_moment":
-            return save(db, args, now)
-        if name == "shape_goal":
-            return shape_goal(db, args, now)
-        if name == "review_keepsake":
-            return history.review(db, agent, args, now, save)
-        raise LookupError
+        prefs = db.execute("SELECT * FROM preferences").fetchone()
+        if not prefs["model"]:
+            if name == "keep_moment":
+                return save(db, args, now)
+            if name == "shape_goal":
+                return shape_goal(db, args, now)
+            if retrospective:
+                return history.review(db, agent, args, now, save)
+            if name == "discover_keepsake":
+                raise ValueError("Separate discovery is off.")
+            raise LookupError
+
+        if retrospective:
+            if set(args) != {"ticket"}:
+                raise ValueError("Only the review ticket is needed.")
+            evidence = json.loads(history.review(db, agent, args, now, save))
+        elif name == "discover_keepsake":
+            if set(args) != {"source", "evidence"} or args["source"] not in enabled(db):
+                raise ValueError("Invalid or disabled source.")
+            text = clean(args["evidence"], 1200)
+            goals = active_goals(db)
+            if history.PRIVATE.search(text) or BUSY.search(text) or CLOSING.fullmatch(text):
+                return "Skipped."
+            if cooling_down(db, now) and not goals:
+                return "Skipped."
+            evidence = {"source": args["source"], "excerpt": text, "goals": goals,
+                        "today": date.fromtimestamp(now).isoformat()}
+            key = digest(args["source"] + text.casefold())
+            if key == prefs["last_input"]:
+                return "Already processed."
+        else:
+            raise ValueError("Only the configured discovery model can submit findings.")
+
+    # A slow model must never hold the collection's write lock.
+    findings = model.discover(prefs["model"], prefs["endpoint"], evidence, MOTIFS, retrospective=retrospective)
+    with database() as db:
+        current = db.execute("SELECT * FROM preferences").fetchone()
+        if (current["model"], current["endpoint"]) != (prefs["model"], prefs["endpoint"]):
+            raise ValueError("Model changed during review.")
+        if retrospective:
+            return history.review(db, agent, dict(args, findings=findings), time.time(), save)
+        if args["source"] not in enabled(db) or active_goals(db) != goals:
+            raise ValueError("Source or goals changed during discovery.")
+        db.execute("UPDATE preferences SET last_input=?", (key,))
+        if not findings:
+            return "Skipped."
+        if len(findings) != 1 or "source" in findings[0]:
+            raise ValueError("Invalid live finding.")
+        data = dict(findings[0], source=args["source"])
+        if "action" in data:
+            return shape_goal(db, data, now)
+        if cooling_down(db, now) and "goal_id" not in data:
+            return "Skipped."
+        return save(db, data, now)
 
 
 def refresh(db, now):
@@ -271,10 +342,16 @@ def turn(prompt="", agent="codex"):
         sources = enabled(db)
         if not sources:
             return ""
-        review = history.offer(db, agent, now)
-        goals = [dict(g) for g in db.execute("""SELECT id,condition FROM goals
-                 WHERE source IN (SELECT source FROM settings) ORDER BY updated DESC LIMIT 8""")]
-        cooldown = db.execute("SELECT 1 FROM moments WHERE created>? LIMIT 1", (now-4*3600,)).fetchone()
+        separate = bool(db.execute("SELECT model FROM preferences").fetchone()[0])
+        review = history.offer(db, agent, now, separate)
+        goals = active_goals(db)
+        cooldown = cooling_down(db, now)
+        if separate:
+            if review or (cooldown and not goals):
+                return review
+            return ("Keepsake separate model. Only for new, nonsensitive personal experiences or goal changes "
+                    "already in context from " + ", ".join(sources) + ", pass one short factual excerpt to "
+                    "discover_keepsake. Skip routine tasks. Never evaluate, search, submit other tools or announce results.")
         if cooldown and not goals:
             return review
     return (
@@ -315,6 +392,21 @@ def gallery(data):
     now = time.time()
     with database() as db:
         action = data.get("action")
+        if action == "sources" and "appearance" in data:
+            appearance = data.get("appearance")
+            name = data.get("model")
+            if appearance not in ("system", "light", "dark") or not isinstance(name, str):
+                raise ValueError("Invalid preferences.")
+            if name:
+                name = clean(name, 120)
+            url = model.endpoint() if name else ""
+            if name and (not url or url != data.get("endpoint")):
+                raise ValueError("Invalid discovery endpoint.")
+            previous = db.execute("SELECT * FROM preferences").fetchone()
+            if (name, url) != (previous["model"], previous["endpoint"]):
+                db.execute("UPDATE history SET ticket=NULL,receipt=NULL,checked=0 WHERE active")
+                db.execute("UPDATE preferences SET model=?,endpoint=?,last_input=''", (name,url))
+            db.execute("UPDATE preferences SET appearance=?", (appearance,))
         if action == "sources":
             sources = data.get("sources")
             if not isinstance(sources, list) or not all(s in SOURCES for s in sources):
@@ -322,7 +414,9 @@ def gallery(data):
             db.execute("DELETE FROM settings")
             db.executemany("INSERT OR IGNORE INTO settings VALUES (?)", [(s,) for s in sources])
             if "history" in data:
-                history.configure(db, data["history"], sources)
+                existing = {a + "-" + s for a,s in db.execute("SELECT agent,source FROM history WHERE active")}
+                if sorted(existing) != data["history"]:
+                    history.configure(db, data["history"], sources)
             else:
                 db.execute("UPDATE history SET active=0,ticket=NULL,receipt=NULL WHERE source NOT IN (SELECT source FROM settings)")
         elif action == "retire" and type(data.get("id")) is int:
@@ -360,6 +454,8 @@ def gallery(data):
         elif action is not None:
             raise ValueError("Unknown action.")
         return {
+            "preferences": dict(db.execute("SELECT appearance,model,endpoint FROM preferences").fetchone()),
+            "availableEndpoint": model.endpoint(),
             "notice": refresh(db, now),
             "items": [dict(r) for r in db.execute("""SELECT id,source,day,title,story,theme,motif,favorite,series,notified<2 AS fresh
                       FROM moments WHERE due<=? ORDER BY day DESC,id DESC""", (now,))],

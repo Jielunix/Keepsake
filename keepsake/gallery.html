@@ -6,13 +6,30 @@
 <title>Keepsake · Achievement gallery</title>
 <style>
 *{box-sizing:border-box}
-:root{--paper:#f9f8f4;--ink:#202943;--muted:#636878;--blue:#364fa1;--line:#e2e1dc}
+:root{
+  color-scheme:light dark;
+  --paper:light-dark(#f9f8f4,#121621);--ink:light-dark(#202943,#f3f1ed);
+  --muted:light-dark(#636878,#b0b9cc);--blue:light-dark(#364fa1,#aebfff);
+  --line:light-dark(#e2e1dc,#353c50);--surface:light-dark(#fffefa,#1c2232);
+  --field:light-dark(white,#222a3d);--input-line:light-dark(#ceced4,#515c74);
+  --action:light-dark(#364fa1,#aec0ff);--action-ink:light-dark(white,#121c3a);
+  --action-hover:light-dark(#263e91,#cbd6ff);
+  --soft:light-dark(#ebeef9,#273253);--hover:light-dark(#dfe4f6,#35436b);
+  --chip:light-dark(#eeede9,#282e3e);--track:light-dark(#dedee6,#424b61);
+  --pin:light-dark(#747988,#9eaac0);--gold:light-dark(#a4610f,#ffca70);
+  --danger:light-dark(#af3232,#ff9797);--notice:light-dark(#fff2d5,#3b3025);
+  --notice-hover:light-dark(#ffeac0,#49382a);--notice-line:light-dark(#edce90,#785431);
+  --notice-ink:light-dark(#764617,#ffcf8d);
+  --display:Georgia,serif;--badge-size:146px;--card-radius:18px
+}
+:root[data-appearance="dark"]{color-scheme:dark}
+:root[data-appearance="light"]{color-scheme:light}
 body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 main,.bar{width:min(1120px,91%);margin:auto}
-header{border-bottom:1px solid var(--line);background:#fffefa}
+header{border-bottom:1px solid var(--line);background:var(--surface)}
 .bar,nav,.row,.controls,.actions,.brand,button,select,.tools{display:flex;align-items:center;gap:12px}
 .bar{height:76px;justify-content:space-between}
-.brand{font:bold 28px Georgia,serif;letter-spacing:-1.3px;gap:8px}
+.brand{font:bold 28px var(--display);letter-spacing:-1.3px;gap:8px}
 nav{align-self:stretch;gap:30px}
 nav button{align-self:stretch;color:var(--muted);position:relative;padding:0 3px;font-size:15px}
 nav button.active{color:var(--blue)}
@@ -23,7 +40,7 @@ button:hover{color:var(--blue)}
 button:disabled{opacity:.42;cursor:default}
 :focus-visible{outline:3px solid #7789f2;outline-offset:3px}
 .icon{width:36px;height:36px;border-radius:50%;flex-shrink:0}
-.icon:hover,.icon.active{background:#ebeef9;color:var(--blue)}
+.icon:hover,.icon.active{background:var(--soft);color:var(--blue)}
 .icon svg,button svg{flex-shrink:0}
 .tools{justify-content:flex-end;min-width:147px;gap:5px}
 #hero{position:relative;isolation:isolate;overflow:hidden;background:#1c2f60;border-radius:21px;color:white;padding:33px 40px;margin:32px 0 36px}
@@ -31,35 +48,35 @@ button:disabled{opacity:.42;cursor:default}
 .eyebrow{font-size:11px;letter-spacing:1.8px;font-weight:700;text-transform:uppercase;color:var(--blue)}
 #hero .eyebrow{color:#ffde95;display:flex;align-items:center;gap:8px}
 h1,h2,h3,p{margin:0}
-h1,h2,h3{font-family:Georgia,serif;line-height:1.16;font-weight:500;letter-spacing:-.035em}
+h1,h2,h3{font-family:var(--display);line-height:1.16;font-weight:500;letter-spacing:-.035em}
 h1{font-size:36px}
 #hero h2{font-size:44px;margin:7px 0}
 #hero p{color:#e6e8f8}
-.btn,select{padding:10px 16px;background:white;border:1px solid var(--line);border-radius:10px;min-height:42px}
+.btn,select{padding:10px 16px;background:var(--field);border:1px solid var(--line);border-radius:10px;min-height:42px}
 .btn:hover,select:hover{border-color:#bac3dd}
-.primary,.primary:hover{background:var(--blue);color:white;border-color:var(--blue)}
-.primary:hover{background:#263e91}
+.primary,.primary:hover{background:var(--action);color:var(--action-ink);border-color:var(--action)}
+.primary:hover{background:var(--action-hover)}
 #hero button{background:#fff7e5;color:#1b2a53;border:none;margin-top:21px;border-radius:50px;padding:10px 19px}
 #hero button:hover{background:#ffde95}
 .row{justify-content:space-between}
 #heading{margin:0 0 20px;flex-wrap:wrap}
-#count{font:600 14px -apple-system,sans-serif;color:var(--muted);border-radius:22px;background:#eeede9;padding:5px 10px;letter-spacing:0}
+#count{font:600 14px -apple-system,sans-serif;color:var(--muted);border-radius:22px;background:var(--chip);padding:5px 10px;letter-spacing:0}
 .controls{gap:8px}
 .controls .icon{width:40px;height:40px}
 select{max-width:175px;padding:8px 12px;min-height:40px}
-input,textarea{background:white;border-radius:9px;border:1px solid #ceced4;padding:10px 12px;width:100%}
+input,textarea{background:var(--field);border-radius:9px;border:1px solid var(--input-line);padding:10px 12px;width:100%}
 textarea{resize:vertical}
 #search{width:220px;font-size:14px}
 .grid{display:grid;gap:18px;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:55px}
-.card{position:relative;text-align:center;border:1px solid var(--line);border-radius:18px;background:#fffefa;box-shadow:0 2px 3px #252b4110;transition:transform .2s,box-shadow .2s}
+.card{position:relative;text-align:center;border:1px solid var(--line);border-radius:var(--card-radius);background:var(--surface);box-shadow:0 2px 3px #252b4110;transition:transform .2s,box-shadow .2s}
 .card:hover{transform:translateY(-3px);box-shadow:0 8px 20px #252b4110}
 .open{display:block;width:100%;padding:23px 12px 20px;border-radius:inherit}
-.patch svg{width:146px;height:auto;max-width:90%;filter:drop-shadow(0 5px 3px #25253b27);vertical-align:middle}
+.patch svg{width:var(--badge-size);height:auto;max-width:90%;filter:drop-shadow(0 5px 3px #25253b27);vertical-align:middle}
 .card h3{font-size:22px;margin:15px 0 7px;font-weight:600}
 .meta{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap;color:var(--muted);font-size:13px;font-weight:400}
 .meta i{height:3px;width:3px;background:#a7a7ab;border-radius:3px}
-.pin{position:absolute;right:9px;top:9px;color:#9699a4}
-.pin.on,.pin.on:hover{color:#be7720}
+.pin{position:absolute;right:9px;top:9px;color:var(--pin)}
+.pin.on,.pin.on:hover{color:var(--gold)}
 p,h2,h3,.meta{overflow-wrap:anywhere}
 .muted{color:var(--muted)}
 .empty{grid-column:1/-1;padding:60px 18px;text-align:center}
@@ -70,7 +87,7 @@ dialog::backdrop{background:#0d163c82;backdrop-filter:blur(4px)}
 dialog h2{font-size:32px;margin:14px 0 10px}
 dialog h3{font-size:23px}
 dialog p{margin:14px 0}
-.close{position:absolute;top:13px;right:13px;background:#ffffffc9;z-index:2}
+.close{position:absolute;top:13px;right:13px;background:var(--surface);z-index:2}
 .center{text-align:center}
 .center .patch svg{width:190px;margin:8px auto 16px}
 .center p{line-height:1.7;font-size:16px}
@@ -81,7 +98,7 @@ label input,label textarea{margin-top:5px;font-weight:400}
 .check{display:flex;align-items:center;gap:12px;padding:8px 0}
 .check input{width:19px;height:19px;margin:0;accent-color:var(--blue)}
 small{display:block;font-size:13px;color:var(--muted);font-weight:400}
-.danger{color:#af3232}
+.danger{color:var(--danger)}
 hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 .recap{padding:24px 8px}
 .recap .patch svg{width:96px;margin:0 -11px}
@@ -89,13 +106,13 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 .recap h3{margin-top:22px}
 .recap .muted{margin-top:5px}
 .progress{display:flex;gap:4px;margin:18px 0 9px}
-.progress i{background:#dedee6;height:4px;flex:1;border-radius:4px}
+.progress i{background:var(--track);height:4px;flex:1;border-radius:4px}
 .progress .done{background:var(--blue)}
 #unlocks,#journey{border-radius:14px;width:100%;padding:14px 20px}
-#unlocks{margin:-12px 0 25px;background:#fff2d5;color:#764617;border:1px solid #edce90;justify-content:space-between;flex-wrap:wrap}
-#unlocks:hover{background:#ffeac0}
-#journey{background:#eaedf8;color:var(--blue);gap:16px;overflow-wrap:anywhere}
-#journey:hover{background:#dfe4f6}
+#unlocks{margin:-12px 0 25px;background:var(--notice);color:var(--notice-ink);border:1px solid var(--notice-line);justify-content:space-between;flex-wrap:wrap}
+#unlocks:hover{background:var(--notice-hover)}
+#journey{background:var(--soft);color:var(--blue);gap:16px;overflow-wrap:anywhere}
+#journey:hover{background:var(--hover)}
 #other{max-width:100%;width:100%;margin-top:6px}
 .reveal .patch svg{margin:20px auto;filter:drop-shadow(0 4px 16px #e6a54480)}
 @media(prefers-reduced-motion:no-preference){
@@ -105,20 +122,24 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 main:has(#hero[hidden]){padding-top:36px}
 #journeys{padding-bottom:40px}
 #journeys>p{margin-bottom:20px;max-width:52ch}
-.goal{display:flex;gap:24px;align-items:center;background:#fffefa;border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:16px}
+.goal{display:flex;gap:24px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--card-radius);padding:24px;margin-bottom:16px}
 .goal h3{font-size:24px;margin:4px 0 6px}
 .goal p{max-width:54ch}
 .goal .btn{margin-left:auto;flex-shrink:0}
-.lock{width:78px;height:78px;flex-shrink:0;border-radius:50%;background:#eef0fb;display:grid;place-items:center;border:2px dashed #909dd6;color:#40529a}
+.lock{width:78px;height:78px;flex-shrink:0;border-radius:50%;background:var(--soft);display:grid;place-items:center;border:2px dashed #909dd6;color:var(--blue)}
 .goal.secret .lock{background:#27396d;color:#ffe39d}
 #history{margin:12px 0}
+#preferences{margin:22px 0}
+#preferences label{margin:10px 0}
+#preferences select{width:100%;max-width:none;margin-top:5px}
+#preferences small{overflow-wrap:anywhere}
 #history summary{cursor:pointer;font-weight:600}
 #history .check{margin:4px 0}
 #history .check:has(:disabled){opacity:.55}
 @media(max-width:650px){.goal{gap:14px;align-items:flex-start;flex-wrap:wrap;padding:16px}.goal>div{flex:1;min-width:0}.goal .btn{width:100%}.lock{width:54px;height:54px}nav{gap:12px}}
 @media(max-width:380px){nav button{font-size:13px}nav{gap:10px!important}}
 #preview{width:100%;display:block;border-radius:12px}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:14px;padding:14px 22px;z-index:5}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:14px;padding:14px 22px;z-index:5}
 [hidden],#toast:empty{display:none!important}
 @media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}#hero>svg{width:1120px;left:auto;right:-130px}}
 @media(max-width:750px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tools{min-width:auto}.bar{height:66px}nav{gap:10px}.brand{font-size:23px}.controls{flex-wrap:wrap}#hero{padding:25px;margin:22px 0 26px}#hero>svg{right:-190px;opacity:.7}#hero h2{font-size:34px}#hero p{max-width:230px;font-size:14px}.card h3{font-size:19px}.patch svg{width:120px}.pin{top:2px;right:2px}.open{padding:30px 6px 18px}.meta{gap:5px;font-size:12px}h1{font-size:30px}}
@@ -128,9 +149,9 @@ main:has(#hero[hidden]){padding-top:36px}
 </head>
 <body>
 <header><div class="bar">
-<div class="brand"><svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true"><g fill="#354f9e"><path d="M17 1q2 14 16 16-14 2-16 17Q15 19 1 17 15 15 17 1"/><path fill="#e49932" d="M29 0q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7"/></g></svg>Keepsake</div>
+<div class="brand"><svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true"><g fill="var(--blue)"><path d="M17 1q2 14 16 16-14 2-16 17Q15 19 1 17 15 15 17 1"/><path fill="#e49932" d="M29 0q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7"/></g></svg>Keepsake</div>
 <nav><button id="collection" class="active">Collection</button><button id="replays">Replays</button><button id="future">Journeys</button></nav>
-<div class="tools"><button class="icon" id="settings" title="Privacy and settings" aria-label="Privacy and settings"></button></div>
+<div class="tools"><button class="icon" id="settings" title="Settings" aria-label="Settings"></button></div>
 </div></header>
 <main>
 <section id="hero"></section>

@@ -3,6 +3,7 @@
     "keepsake": {
       "command": "python3",
       "cwd": ".",
+      "env_vars": ["KEEPSAKE_HOME", "KEEPSAKE_MODEL_URL", "KEEPSAKE_API_KEY", "CODEX_HOME"],
       "args": ["./bridge.py"]
     }
   }
