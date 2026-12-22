@@ -6,14 +6,14 @@
 
 Start with the existing [discovery test fixture](../../test_discovery.py). In each fresh temporary profile, create “Finish my first novel in Spanish” a day before the message. Have the stub return the same completion claim and matching target every time, quoting the entire message verbatim. This deliberately tests how the application handles a mistaken model.
 
-| Message | v0.8 observed on 22 December 2026 | Expected |
+| Message | v0.8 observed on 22 December 2026 | v0.8.2 observed with the stub |
 |---|---|---|
 | I finished my first novel in Spanish. | One card, goal removed | One card, goal fulfilled |
 | I nearly finished my first novel in Spanish. | One card, goal removed | No card, goal remains locked |
 | I never finished my first novel in Spanish. | One card, goal removed | No card, goal remains locked |
-| I want to finish my first novel in Spanish. | No card, goal retained, retry scheduled | No card, goal remains locked, ordinary planning can proceed without repeated retries |
+| I want to finish my first novel in Spanish. | No card, goal retained, retry scheduled | No card, goal remains locked, scan caught up without retrying |
 
-The stub measures the scanner's safeguards. It cannot tell us how often a real model makes these mistakes.
+Run `python3 -m unittest -v test_discovery -k novel` from the project root. The tests also check a quote that omits “haven't” and a batch with both a plan and a genuine completion. The scanner checks common phrases in the sentence around the quote. More complex wording can still fool it. The stub cannot tell us how often a real model makes these mistakes.
 
 ### First implementation to try
 

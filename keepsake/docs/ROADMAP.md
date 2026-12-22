@@ -1,14 +1,10 @@
 # Keepsake roadmap
 
-[v0.8.1](../../CHANGELOG.md) is the current local prototype. Later releases are proposed. Use this page as the task list. The [decision log](DECISIONS.md) explains the choices.
+[v0.8.2](../../CHANGELOG.md) is the current local prototype. Later releases are proposed. Use this page as the task list. The [decision log](DECISIONS.md) explains the choices.
 
 ## Next up
 
-**v0.8.2 — Protect unfinished goals.** Start with the [four Spanish novel cases](EVALUATION.md#first-recognition-test). Keep the existing scanner and test fixture.
-
-- [ ] Reproduce the false awards for “nearly finished” and “never finished” with a deliberately wrong model response.
-- [ ] Keep the goal locked in both cases. Accept genuine completion once and process an ordinary plan without retrying it indefinitely.
-- [ ] Run the existing suite. Keep any further failures as separate cases for the next iteration.
+**v0.9 — Extract observations.** Try the [four retention purposes](DECISIONS.md#observations-and-history) on one fictional source.
 
 ## Small releases
 
@@ -44,6 +40,12 @@ Use the [provisional defaults](DECISIONS.md#questions-that-change-the-design) un
 - [ ] **v0.15** · Compare a summary and selected conversations for the same month. Decide whether extra coverage warrants an export. Q06.
 - [ ] **v0.17** · Test deletion versus suppression and one event linked to two directions. Check the person's expectations after a rescan. Q05, Q07.
 - [ ] **v0.18** · Test reveal delays and quiet hours. Q04.
+
+## v0.8.2 · Protect unfinished goals
+
+- [x] Reproduced both false awards and the planning retry in the [Spanish novel cases](EVALUATION.md#first-recognition-test).
+- [x] Kept unfinished goals locked, processed plans without retrying and verified a genuine completion earns one card across rescans. [R06–R07](REQUIREMENTS.md)
+- [x] Ran the full suite, including checks for a shortened quote and a batch containing both a plan and a completion.
 
 ## v0.8.1 · Welcome and first reveal
 

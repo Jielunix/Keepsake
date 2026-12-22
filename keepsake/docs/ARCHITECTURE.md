@@ -2,7 +2,7 @@
 
 ## Current stack
 
-The v0.8.1 gallery runs locally with Python 3.10+ and a browser. It needs no third-party Python packages or JavaScript build step.
+The v0.8.2 gallery runs locally with Python 3.10+ and a browser. It needs no third-party Python packages or JavaScript build step.
 
 | Layer | Implementation |
 |---|---|

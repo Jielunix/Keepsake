@@ -16,6 +16,22 @@ POLL = 30
 LEASE = 180
 
 
+def unfinished(text, quote):
+    # A short model quote can omit the negation in the surrounding sentence.
+    start = text.index(quote)
+    end = start + len(quote)
+    stops = ".!?。！？\n"
+    while start and text[start - 1] not in stops:
+        start -= 1
+    while end < len(text) and text[end - 1] not in stops:
+        end += 1
+    # shortcut: sentence-wide cues can veto unrelated clauses, refine when testing mixed outcomes.
+    return re.search(
+        r"\b(?:nearly|almost|never|not|incomplete|unfinished)\b|n['’]t\b|"
+        r"\bi\s+(?:(?:plan|want|hope|intend|need)\s+to|will)\b|\bi['’]m going to\b|我要|我想",
+        text[start:end], re.IGNORECASE)
+
+
 def apply_findings(db, row, records, findings, now):
     if len(findings) > 4 * len(records):
         raise ValueError("Too many findings")
@@ -38,8 +54,7 @@ def apply_findings(db, row, records, findings, now):
             continue
         if (re.match(r"(?i)^\s*(?:he|she|they|my (?:friend|brother|sister|partner))\b", quote)
                 or quote.strip().startswith(('"', '“'))
-                or quote.strip().endswith(("?", "？")) or
-                re.match(r"(?i)^\s*(?:i (?:plan|want|hope|intend|need) to|i will|i['’]m going to|我要|我想)", quote)):
+                or quote.strip().endswith(("?", "？"))):
             raise ValueError("Outcome not confirmed")
         # Require a concrete point of overlap as well as an exact quotation.
         words = re.findall(r"[^\W_]+", quote.casefold())
@@ -49,6 +64,8 @@ def apply_findings(db, row, records, findings, now):
             raise ValueError("Unrelated evidence")
         if reported and (not isinstance(item.setdefault("day", reported), str) or item["day"] > reported):
             raise ValueError("Invalid date")
+        if unfinished(record["text"], quote):
+            continue
         if target:
             goal = db.execute("SELECT id,updated FROM goals WHERE target=? AND source IN (SELECT source FROM settings)",
                               (target,)).fetchone()

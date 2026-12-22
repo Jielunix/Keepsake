@@ -356,8 +356,58 @@ class DiscoveryTests(unittest.TestCase):
             state=self.scan(finding)
             self.assertEqual(len(state["items"]),int(action=="delete"))
 
+    def check_novel_outcome(self, text, *, completed=False, quote=None):
+        condition = "Finish my first novel in Spanish"
+        self.now.return_value = NOW - 86400
+        dispatch("codex", "shape_goal", dict(PLAN, condition=condition, title=FINDING["title"]))
+        self.now.return_value = NOW
+        self.configure("codex-conversation")
+        locked = gallery({})["goals"]
+        self.assertEqual(len(locked), 1)
+        self.append(text)
+        finding = dict(FINDING, target=condition, quote=quote or text)
+        state = self.scan(finding)
+        self.assertEqual(len(state["items"]), int(completed))
+        self.assertEqual(state["pending"], 0)
+        self.assertEqual(state["goals"], [] if completed else locked)
+        self.assertEqual(state["history"][0]["status"], "Caught up")
+        self.now.return_value += scanner.POLL + 1
+        self.scan(finding)
+        self.judge.assert_called_once()
+        if completed:
+            gallery(dict(action="rescan"))
+            rescanned = self.scan(finding)
+            self.assertEqual(rescanned["history"][0]["status"], "Caught up")
+            self.assertEqual(rescanned["items"], state["items"])
+            self.assertEqual(rescanned["goals"], [])
+
+    def test_novel_finished_once(self):
+        self.check_novel_outcome("I finished my first novel in Spanish.", completed=True)
+
+    def test_novel_nearly_finished(self):
+        self.check_novel_outcome("I nearly finished my first novel in Spanish.")
+
+    def test_novel_never_finished(self):
+        self.check_novel_outcome("I never finished my first novel in Spanish.")
+
+    def test_novel_plan_does_not_retry(self):
+        self.check_novel_outcome("I want to finish my first novel in Spanish.")
+
+    def test_novel_quote_omits_negation(self):
+        self.check_novel_outcome("I haven't finished my first novel in Spanish.",
+                                 quote="finished my first novel in Spanish")
+
+    def test_novel_plan_does_not_block_another_finding(self):
+        self.configure("codex-conversation")
+        plan = "I want to read a Spanish novel."
+        done = "I finished my first novel in Spanish."
+        self.append(plan, "I nearly gave up. " + done)
+        state = self.scan(dict(FINDING, quote=plan, day="2026-03-04"), dict(FINDING, record=1, quote=done))
+        self.assertEqual([card["day"] for card in state["items"]], ["2026-03-05"])
+        self.assertEqual(state["history"][0]["status"], "Caught up")
+
     def test_evidence_must_support_outcome(self):
-        for text in ("Is it raining?", "I want to read a Spanish novel.", "I planted flowers."):
+        for text in ("Is it raining?", "I planted flowers."):
             self.log.write_text("")
             self.append(text)
             self.configure("codex-conversation")

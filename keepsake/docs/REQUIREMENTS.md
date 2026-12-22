@@ -16,7 +16,7 @@ These are acceptance checks for the target prototype. No row claims a passing te
 | ID | Given and when | Then | Basis |
 |---|---|---|---|
 | R05 | Someone says “I’ve only shared photos with friends. I’d love to exhibit one publicly.” | Automatically design a specific locked milestone with a completion condition and visibility. No unlock or congratulations yet. Avoid a first-exhibition milestone for someone who already exhibits regularly. | D02, D07 |
-| R06 | The user plans to enter an exhibition, submits a photo or repeats the submission | Keep “first public exhibition” locked. A submission is insufficient evidence of an exhibition. | D02 |
+| R06 | The user plans to enter an exhibition, submits a photo or repeats the submission | Keep “first public exhibition” locked. A submission is insufficient evidence of an exhibition. Process [plans, near misses and explicit denials](EVALUATION.md#first-recognition-test) without awarding a card or retrying the batch. | D02 |
 | R07 | The user confirms that their first print is now on public display | Unlock the matching milestone once. Record when the event happened separately from when it was found. | D02, D04 |
 | R08 | A goal is hidden or grey and months pass | Grey shows the condition. Hidden reveals no title or condition. Neither expires because of inactivity. | D03, P03 |
 | R09 | A completed event predates the relevant milestone, even if recounted afterwards | Use it as context for future designs. No award, review suggestion or alert for that event. If timing or completion is disputed for an existing milestone, hold the decision quietly. | D08, P05 |

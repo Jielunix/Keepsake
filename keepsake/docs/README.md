@@ -2,7 +2,7 @@
 
 **Keepsake · Prototype guide · 22 December 2026**
 
-Keepsake turns meaningful moments from conversations into a private collection. The v0.8.1 gallery includes a welcome screen and a queue of ready cards. Direction-first recognition is planned for a later release.
+Keepsake turns meaningful moments from conversations into a private collection. The v0.8.2 gallery includes a welcome screen and a queue of ready cards. Direction-first recognition is planned for a later release.
 
 **Working on Keepsake?** Start with the [next small fix](ROADMAP.md#next-up) or see the [current technology stack](ARCHITECTURE.md#current-stack).
 
@@ -18,7 +18,7 @@ Keepsake turns meaningful moments from conversations into a private collection. 
 | Try the idea with fictional evidence | [Evaluation](EVALUATION.md) |
 | Give a coding agent a bounded task | [Agent guidance](AGENTS.md) |
 
-## Try v0.8.1
+## Try v0.8.2
 
 Run commands from the project root with Python 3.10 or later, SQLite and a modern browser.
 

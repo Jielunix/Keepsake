@@ -1,5 +1,10 @@
 # Keepsake release log
 
+## 0.8.2 · Protect unfinished goals
+
+- Background scans keep goals locked for statements such as “I nearly finished” and “I never finished”, even when the model quotes only the apparent success.
+- When a model mistakes a plan for an achievement, the scanner skips the award and continues the batch. A later completion can still unlock the goal once.
+
 ## 0.8.1 · Welcome and first reveal
 
 - Set up discovery in the gallery with all sources off by default. Skip setup or return through Settings. Existing profiles keep their permissions.
