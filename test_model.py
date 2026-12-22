@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import subprocess
@@ -7,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from keepsake import model, scanner
+from keepsake import experiments, model, observations, scanner
 from keepsake.collection import gallery, dispatch, turn
 
 SAMPLE = {"title":"An open door", "story":"You invited the neighbors to dinner.",
@@ -164,3 +165,77 @@ class ModelTests(unittest.TestCase):
         self.assertFalse(gallery({})["items"])
         dispatch("codex","keep_moment",dict(SAMPLE,source="conversation"))
         self.assertEqual(gallery({})["pending"],1)
+
+    def test_observations_from_fictional_journal(self):
+        trip = "Our family trip to Hobart was the highlight of my year."
+        self.answer([
+            dict(record=0, quote=observations.JOURNAL[0][1], purposes=["direction"]),
+            dict(record=1, quote="the gallery", purposes=["memory"]),
+            dict(record=2, quote="I submitted a print for the exhibition", purposes=["milestone"]),
+            dict(record=3, quote=trip, purposes=["memory"]),
+            dict(record=4, quote=observations.JOURNAL[4][1], purposes=["life_change"]),
+            dict(record=5, quote=observations.JOURNAL[5][1], purposes=[]),
+        ])
+        result = observations.trial("small", model.endpoint())
+        self.http.request.assert_called_once()
+        messages = json.loads(self.http.request.call_args.args[2])["messages"]
+        self.assertNotIn("motif", messages[0]["content"])
+        records = json.loads(messages[1]["content"])["records"]
+        self.assertEqual([r["text"] for r in records], [text for _, text in observations.JOURNAL])
+        kept = result["observations"]
+        self.assertEqual([(o["record"], o["purposes"]) for o in kept],
+                         [(0, ["direction"]), (2, ["milestone"]), (3, ["memory"]), (4, ["life_change"])])
+        self.assertEqual(kept[1]["quote"], observations.JOURNAL[2][1])
+        self.assertEqual(kept[2], dict(source="fictional-journal", record=3, reported="2026-07-18",
+                                       quote=trip, purposes=["memory"]))
+        self.assertFalse(list(self.root.rglob("*.sqlite*")))
+
+    def test_observations_reject_unsupported_claims(self):
+        valid = dict(record=0, quote=observations.JOURNAL[0][1], purposes=["direction"])
+        for change in (dict(record=-1), dict(record=True), dict(record=1), dict(quote="Invented"),
+                       dict(purposes=["award"]), dict(purposes="memory"), dict(title="A medal")):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.answer([dict(valid, **change)])
+                observations.trial("small", model.endpoint())
+
+    def test_observations_keep_sources_for_retellings(self):
+        journal = experiments.RETELLINGS
+        findings = [dict(record=i, quote=text, purposes=["memory"]) for i, (_, text) in enumerate(journal)]
+        self.answer(findings)
+        result = observations.trial("small", model.endpoint(), journal)
+        self.assertEqual([o["record"] for o in result["observations"]], [0, 2, 3])
+        findings[2]["same_as"] = 0
+        self.answer(findings)
+        july, october = observations.trial("small", model.endpoint(), journal)["observations"]
+        self.assertEqual([o["record"] for o in july["retellings"]], [1, 2])
+        self.assertEqual(july["retellings"][1]["quote"], journal[2][1])
+        self.assertEqual(october["record"], 3)
+        for invalid in (False, -1, 2, 3):
+            findings[2]["same_as"] = invalid
+            self.answer(findings)
+            with self.assertRaises(ValueError):
+                observations.trial("small", model.endpoint(), journal)
+
+    def test_observation_experiments(self):
+        def respond(method, path, body, headers):
+            records = json.loads(json.loads(body)["messages"][1]["content"])["records"]
+            if len(records) == 7:
+                self.answer([dict(record=3, quote="I submitted a print", purposes=["milestone"])])
+            elif len(records) == 4:
+                self.answer([dict(record=i, quote=r["text"], purposes=["memory"]) for i, r in enumerate(records)])
+            else:
+                self.answer([])
+        self.http.request.side_effect = respond
+        with patch("sys.stdout", new_callable=io.StringIO) as output:
+            experiments.run("small", model.endpoint())
+        messages = [json.loads(call.args[2])["messages"] for call in self.http.request.call_args_list]
+        self.assertEqual(len({m[0]["content"] for m in messages}), 1)
+        sent = [json.loads(m[1]["content"])["records"] for m in messages]
+        self.assertEqual(list(map(len, sent)), [7, 4, 6, 30, 60])
+        self.assertEqual(sent[2], sent[3][:6])
+        self.assertEqual(sent[3], sent[4][:30])
+        self.assertEqual(len({r["text"] for r in sent[4]}), 60)
+        self.assertIn("but it hasn't opened yet", output.getvalue())
+        self.assertIn("milestone → " + experiments.DIFFICULT[3][1], output.getvalue())
+        self.assertIn("[retelling of 0]", output.getvalue())
+        self.assertIn("July trip: 2 observations, October trip: 1", output.getvalue())

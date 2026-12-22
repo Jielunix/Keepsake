@@ -16,7 +16,7 @@ POLL = 30
 LEASE = 180
 
 
-def unfinished(text, quote):
+def evidence_sentence(text, quote):
     # A short model quote can omit the negation in the surrounding sentence.
     start = text.index(quote)
     end = start + len(quote)
@@ -25,11 +25,15 @@ def unfinished(text, quote):
         start -= 1
     while end < len(text) and text[end - 1] not in stops:
         end += 1
+    return text[start:end].strip()
+
+
+def unfinished(text, quote):
     # shortcut: sentence-wide cues can veto unrelated clauses, refine when testing mixed outcomes.
     return re.search(
         r"\b(?:nearly|almost|never|not|incomplete|unfinished)\b|n['’]t\b|"
         r"\bi\s+(?:(?:plan|want|hope|intend|need)\s+to|will)\b|\bi['’]m going to\b|我要|我想",
-        text[start:end], re.IGNORECASE)
+        evidence_sentence(text, quote), re.IGNORECASE)
 
 
 def apply_findings(db, row, records, findings, now):

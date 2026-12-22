@@ -1,5 +1,10 @@
 # Keepsake release log
 
+## 0.9.0 · Observations from a fictional journal
+
+- [Try the experiment](keepsake/docs/EVALUATION.md#fictional-journal) with an offline test or a single model request. Each observation links an exact passage to its source, report date and purpose.
+- A valued trip can count as a memory on its own. The experiment creates no cards, opens no collection and leaves live discovery unchanged.
+
 ## 0.8.2 · Protect unfinished goals
 
 - Background scans keep goals locked for statements such as “I nearly finished” and “I never finished”, even when the model quotes only the apparent success.

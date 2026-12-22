@@ -1,10 +1,10 @@
 # Keepsake roadmap
 
-[v0.8.2](../../CHANGELOG.md) is the current local prototype. Later releases are proposed. Use this page as the task list. The [decision log](DECISIONS.md) explains the choices.
+[v0.9.0](../../CHANGELOG.md) is the current local prototype. Later releases are proposed. Use this page as the task list. The [decision log](DECISIONS.md) explains the choices.
 
 ## Next up
 
-**v0.9 — Extract observations.** Try the [four retention purposes](DECISIONS.md#observations-and-history) on one fictional source.
+**v0.9.1 — Refactor extraction and storage.** Use the [fictional journal](EVALUATION.md#fictional-journal) to test corrections and repeat imports.
 
 ## Small releases
 
@@ -12,7 +12,6 @@ Each row is a proposal with one main outcome. A refactor can ship on its own whe
 
 | Version | Focus | How we know it works |
 |---|---|---|
-| v0.9 | Extract useful observations from one fictional source. | The [four retention purposes](DECISIONS.md#observations-and-history) admit a meaningful trip and exclude unrelated chatter. No cards are created in this experiment. |
 | v0.9.1 | Refactor extraction and storage. | A corrected observation updates its dependent views. Repeating unchanged input creates no duplicates. [R20](REQUIREMENTS.md) |
 | v0.10 | Design a milestone from one stated direction. | With a short prompt, the model can propose a standalone milestone and a concrete condition before seeing the outcome. Compare a beginner and an experienced developer. [R05, R18](REQUIREMENTS.md) |
 | v0.11 | Evaluate existing milestones. | Run the [photography exercise](EVALUATION.md). Plans, cancellations and retellings earn nothing. Each qualifying event unlocks once. |
@@ -40,6 +39,10 @@ Use the [provisional defaults](DECISIONS.md#questions-that-change-the-design) un
 - [ ] **v0.15** · Compare a summary and selected conversations for the same month. Decide whether extra coverage warrants an export. Q06.
 - [ ] **v0.17** · Test deletion versus suppression and one event linked to two directions. Check the person's expectations after a rescan. Q05, Q07.
 - [ ] **v0.18** · Test reveal delays and quiet hours. Q04.
+
+## v0.9 · Extract observations
+
+- [x] Tested the [four retention purposes](DECISIONS.md#observations-and-history) with a [fictional journal](EVALUATION.md#fictional-journal) and a stub model. Kept a family trip, excluded routine chatter and created no cards. [R20](REQUIREMENTS.md)
 
 ## v0.8.2 · Protect unfinished goals
 

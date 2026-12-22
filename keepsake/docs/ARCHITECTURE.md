@@ -2,7 +2,7 @@
 
 ## Current stack
 
-The v0.8.2 gallery runs locally with Python 3.10+ and a browser. It needs no third-party Python packages or JavaScript build step.
+The v0.9.0 gallery runs locally with Python 3.10+ and a browser. It needs no third-party Python packages or JavaScript build step.
 
 | Layer | Implementation |
 |---|---|
@@ -12,7 +12,7 @@ The v0.8.2 gallery runs locally with Python 3.10+ and a browser. It needs no thi
 | Discovery | The active agent handles live decisions. A [Python worker thread](../scanner.py) handles approved scans via [Codex CLI or a Chat Completions endpoint](../model.py). The chosen provider can receive excerpts. |
 | Tests | Python `unittest` with temporary databases, simulated time and stub model responses. |
 
-The following sections describe proposals on the [roadmap](ROADMAP.md).
+The [observation experiment](../observations.py) uses the same model transports with its own prompt. It reads only the built-in fictional journal and prints results without opening SQLite. The following sections describe proposals on the [roadmap](ROADMAP.md).
 
 ## Model and tool experiments
 

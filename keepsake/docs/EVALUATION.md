@@ -2,6 +2,51 @@
 
 **Question** — Does defining a personal direction before discovery reduce trivial cards while still catching the moments the person would like to remember?
 
+## Fictional journal
+
+Run `python3 -m unittest -v test_model -k observations` from the project root for an offline check. The [trial](../observations.py) uses six fictional July entries. Each retained passage has a source, record number, report date and at least one [purpose](DECISIONS.md#observations-and-history). The report date says when someone wrote the entry. The event itself may have happened earlier.
+
+| Record | Evidence | Result with the stub |
+|---|---|---|
+| 0 | Wants to show photographs in public | Direction |
+| 1 | Asks when the gallery closes | Skipped even when the stub labels part of the question a memory |
+| 2 | Submitted a print, exhibition still closed | Milestone evidence only |
+| 3 | Family trip to Hobart followed by a bus timetable | Memory of the trip only |
+| 4 | Moved into a place of their own | Life change |
+| 5 | Bin collection reminder | Skipped because the stub gives no purpose |
+
+No cards, goals or observations are saved. The application checks references, exact quotes and allowed purposes. The model still judges personal relevance. A stub cannot measure how well a model separates ordinary chatter from meaningful experiences.
+
+**Optional model trial.** Running `python3 -m keepsake.observations MODEL ENDPOINT` sends the six fictional entries to the named provider once and may incur charges. Use an available model ID and either `codex://exec` or the exact [Chat Completions endpoint](../../README.md#choosing-a-discovery-model). Compare the printed JSON against the table. It includes elapsed seconds, model verification and reported tokens (zero if unavailable).
+
+### Three follow-up experiments
+
+Run once from the project root. This makes five sequential Codex requests using fictional data and may consume your allowance. It leaves your collection untouched.
+
+```sh
+python3 -m keepsake.experiments gpt-6.2-sol codex://exec
+```
+
+1. **Difficult evidence.** Compare each entry with its selected quote. Look for missing negation, incomplete work, cancellation or someone else's success. Only the final entry confirms a public display. A milestone label means relevant evidence, including setbacks.
+2. **Retellings.** Three accounts describe one July holiday. The October visit is a different event. Look for one observation per trip. The runner shows which accounts were linked.
+3. **Batch size.** Compare tokens and seconds per record for 6, 30 and 60 entries. Each larger batch includes the smaller one. Check the observation counts too, since shorter output can reduce both time and token use.
+
+### Results before the extraction fixes
+
+One run requested `gpt-6.2-sol` through Codex. The CLI did not report the served model ID. All five calls together used 28,336 reported tokens and took about 60 seconds.
+
+| Entries | Observations | Tokens | Tokens per entry | Seconds |
+|---:|---:|---:|---:|---:|
+| 6 | 4 | 4,964 | 827.3 | 6.474 |
+| 30 | 20 | 6,094 | 203.1 | 15.807 |
+| 60 | 40 | 7,339 | 122.3 | 22.051 |
+
+The largest batch used about 85% fewer tokens per entry than the smallest. Counts alone cannot establish whether every selection was correct. The production scanner's batch size is unchanged.
+
+The difficult case skipped the friend's success and preserved the cancellation, but the submission quote omitted “it hasn't opened yet”. The trial now expands milestone quotes to the surrounding sentence.
+
+The model returned three observations for July and one for October. Within one batch the trial now groups identical memory entries and keeps their source references. A paraphrase needs a model-supplied `same_as` reference to an earlier memory. Offline tests cover both paths. The original response lacked that reference, so replaying it still gives two July observations.
+
 ## First recognition test
 
 Start with the existing [discovery test fixture](../../test_discovery.py). In each fresh temporary profile, create “Finish my first novel in Spanish” a day before the message. Have the stub return the same completion claim and matching target every time, quoting the entire message verbatim. This deliberately tests how the application handles a mistaken model.
