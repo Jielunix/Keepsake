@@ -30,9 +30,9 @@ async function update(body={}){
     if(!res.ok) throw Error(res.status===400?'Check your changes and try again.':'Reopen the gallery using the link in your terminal.')
     const next=await res.json()
     if(body.action==='status'){
-      state.history=next.history
       if($('#scan-status')){
-        $('#scan-status').textContent=scanSummary()
+        state.history=next.history
+        $('#scan-status').textContent=scanSummary(next.hasCards)
         $('#rescan').disabled=!canRescan()
       }
       return true
@@ -42,15 +42,18 @@ async function update(body={}){
     const fresh=next.items.filter(m=>m.fresh)
     const items=next.items.filter(m=>!m.fresh)
     const periods=new Set(items.flatMap(m=>[m.day.slice(0,4),m.day.slice(0,7)]))
+    const previous=new Set(state?.fresh.map(m=>m.id))
+    const arrived=state&&fresh.some(m=>!previous.has(m.id))
     state={...next,items,fresh,newReplays:next.newReplays.filter(p=>periods.has(p))}
     render()
+    if(arrived)toast('A new achievement is ready to reveal')
     clearTimeout(checkTimer)
     const midnight=new Date().setHours(24,0,1,0)-Date.now()
     refreshDue=false
     checkTimer=setTimeout(()=>{
       if(document.hidden||dialog.open)refreshDue=true
       else update()
-    },Math.min(midnight,next.history.length?30000:next.pending?300000:Infinity))
+    },Math.min(midnight,next.sources.length||next.pending?30000:Infinity))
     return true
   }catch(e){toast(e.message);return false}
 }
@@ -77,7 +80,7 @@ dialog.addEventListener('close',()=>{
   if(refreshDue)update()
 })
 $('#settings').innerHTML=icon('settings',false,23)
-$('#settings').onclick=privacy
+$('#settings').onclick=()=>privacy()
 for(const tab of document.querySelectorAll('nav button'))tab.onclick=()=>{
   replays=tab.id==='replays'
   future=tab.id==='future'
@@ -97,24 +100,27 @@ for(const el of document.querySelectorAll('.controls select, #search'))el.oninpu
 function seriesFor(m){
   return m.series?state.items.filter(x=>x.series.toLowerCase()===m.series.toLowerCase()).reverse():[]
 }
+async function revealNext(event){
+  const button=event.currentTarget
+  const card=state.fresh.at(-1)
+  if(!card||button.disabled)return
+  button.disabled=true
+  const saved=await update({action:'seen',id:card.id})
+  button.disabled=false
+  if(!saved||!button.isConnected)return
+  const revealed=state.items.find(m=>m.id===card.id)
+  if(!revealed)return dialog.close()
+  if(tray.includes(revealed))selectMedal(revealed)
+  detail(revealed,true)
+}
+$('#unlocks').onclick=revealNext
 function render(){
   const fresh=state.fresh
+  document.title=(fresh.length?'('+fresh.length+') ':'')+'Keepsake · Achievement gallery'
   const banner=$('#unlocks')
   banner.hidden=!fresh.length
   if(fresh.length){
-    banner.innerHTML=`<span class="reverse" aria-hidden="true">✦</span><span>${total(fresh.length)} unlocked</span><strong>Reveal ${fresh.length>1?'next':''} →</strong>`
-    banner.onclick=async()=>{
-      banner.disabled=true
-      const id=fresh.at(-1).id
-      if(await update({action:'seen',id})){
-        const card=state.items.find(m=>m.id===id)
-        if(card){
-          if(tray.includes(card))selectMedal(card)
-          detail(card,true)
-        }
-      }
-      banner.disabled=false
-    }
+    banner.innerHTML=`<span class="reverse" aria-hidden="true">✦</span><span>${total(fresh.length)} ready</span><strong>Reveal${fresh.length>1?' next':''} →</strong>`
   }
   $('#replays').textContent=state.newReplays.length?'Replays · '+state.newReplays.length+' new':'Replays'
 
@@ -190,9 +196,13 @@ function renderGrid(){
     grid.innerHTML=state.items.length?'<div class="empty"><h3>No matching achievements</h3><p>Try a different search or filter.</p><button class="btn">Clear filters</button></div>':
       `<div class="empty"><h3>${replays?'Your first replay starts here':'Your first story is still ahead'}</h3><p class="muted">Once an achievement unlocks, you can revisit its story and play the month or year it belongs to.</p></div>`
     if(state.items.length)$('#grid .empty button').onclick=()=>{starred=false;$('#theme').value='';$('#search').value='';renderGrid()}
-    else if(!state.sources.length){
-      $('#grid .empty').insertAdjacentHTML('beforeend','<button class="btn">Discovery settings</button>')
-      $('#grid .empty button').onclick=privacy
+    else if(!replays){
+      const info=state.history.length?scanSummary():state.sources.length?
+        'Live discovery is on. Keep the plugin running and come back here to reveal new cards.':
+        'Discovery is off. Choose what your agent can use, or explore the gallery with discovery off.'
+      $('#grid .empty p').textContent=info
+      $('#grid .empty').insertAdjacentHTML('beforeend',`<button class="btn">${state.sources.length?'Discovery settings':'Set up Keepsake'}</button>`)
+      $('#grid .empty button').onclick=()=>privacy(!state.sources.length)
     }
   }
 }
@@ -239,14 +249,22 @@ function detail(m,reveal=false,pages=tray.includes(m)?tray:state.items){
       </div>
     </div>
     ${group.length>1?`<button id="journey">${icon('play',true,16)}<span>${escapeText(m.series)}<small>Milestone ${group.indexOf(m)+1} of ${group.length} · Play series</small></span></button>`:''}
-    <div class="row pager">
+    ${reveal?`<div class="row pager">
+      <span class="eyebrow" role="status">${state.fresh.length?state.fresh.length+' more ready':'All caught up'}</span>
+      ${state.fresh.length?`<button id="next">Reveal next ${icon('next')}</button>`:'<button id="done">Done</button>'}
+    </div>`:`<div class="row pager">
       <button id="prev" ${i===0?'disabled':''}>${icon('back')} Previous</button>
       <span class="eyebrow">Page ${i+1} / ${pages.length}</span>
       <button id="next" ${i===pages.length-1?'disabled':''}>Next ${icon('next')}</button>
-    </div>
+    </div>`}
     <div class="actions"><button class="btn" id="edit">Edit</button>${state.items.length>1?'<button class="btn" id="merge">Merge</button>':''}<button class="btn primary" id="share">${icon('share',false,17)} Share card</button></div></section>`)
-  $('#prev').onclick=()=>detail(pages[i-1],false,pages)
-  $('#next').onclick=()=>detail(pages[i+1],false,pages)
+  if(reveal){
+    if($('#next'))$('#next').onclick=revealNext
+    else $('#done').onclick=()=>dialog.close()
+  }else{
+    $('#prev').onclick=()=>detail(pages[i-1],false,pages)
+    $('#next').onclick=()=>detail(pages[i+1],false,pages)
+  }
   if($('#journey'))$('#journey').onclick=()=>play(null,0,group)
   if($('#merge'))$('#merge').onclick=()=>mergeCards(m)
   $('#edit').onclick=()=>edit(m)
@@ -315,11 +333,23 @@ function edit(m){
 function canRescan(){
   return state.history.length>0&&!state.history.some(x=>(x.mode==='full'&&!x.status.startsWith('Unavailable'))||x.verification==='Mismatch')
 }
-function scanSummary(){
-  return state.history.map(x=>[x.file,x.mode,x.status,x.verification,x.tokens?x.tokens+' reported tokens':''].filter(Boolean).join(' · ')).join('\n')||'No history sources enabled.'
+function scanSummary(hasCards=state.items.length||state.fresh.length||state.pending){
+  if(!state.history.length)return 'History review is off.'
+  const lines=state.history.map(x=>{
+    const status=x.overdue?'Check overdue · last status: '+x.status:
+      x.status==='Caught up'?'Scan complete':
+      ['Checking','Reviewing','More to review'].includes(x.status)?'Scanning · '+x.status:x.status
+    return [x.file,x.mode,status,x.verification,x.tokens?x.tokens+' reported tokens':''].filter(Boolean).join(' · ')
+  })
+  if(state.history.some(x=>x.overdue||x.status==='Waiting for plugin')){
+    lines.push('Open a session with the plugin enabled in this profile. The gallery alone cannot run scans.')
+  }else if(!hasCards&&state.history.every(x=>x.status==='Caught up')){
+    lines.push('No cards found yet. New messages will be checked while the plugin runs.')
+  }
+  return lines.join('\n')
 }
-function privacy(){
-  const labels={conversation:'What you share directly in conversation',project:'Your milestones in projects the agent is working on',memory:'Experiences already recalled by the agent'}
+function privacy(setup=false){
+  const labels={conversation:'What you share in chat',project:'Milestones in your current projects',memory:'Experiences your agent already recalls'}
   const historyOptions=[
     ['codex-conversation','conversation','Codex CLI history'],
     ['codex-desktop','conversation','Codex desktop history'],
@@ -333,32 +363,56 @@ function privacy(){
   }).join('')
   const prefs=state.preferences
   const savedMode=!prefs.model?'host':prefs.endpoint===state.codexEndpoint?'codex':'separate'
-  modal(`<h2 id="title">Settings</h2>
-    <div id="preferences">
+  const host=state.agent==='codex'?'Codex':'Hermes'
+  modal(`${setup?`<div id="welcome" class="center">
+      <div class="stack" aria-hidden="true">${['sprout','summit','moon'].map(motif=>badge({motif,title:motif,story:''})).join('')}</div>
+      <h2 id="title">Welcome to Keepsake</h2>
+      <p>Collect illustrated cards from your ${host} chats. Return here to reveal them and replay your year.</p>
+    </div>`:`<h2 id="title">Settings</h2>
+    <button class="btn" id="setup">Open setup</button>
+    <div id="appearance-options">
       <label>Interface theme<select id="interface-theme" aria-describedby="theme-hint"></select></label>
       <small id="theme-hint" aria-live="polite"></small>
       <label>Appearance<select id="appearance"><option value="system">System default</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-      <label>Background scan model<select id="mode"><option value="host">Off · live discovery only</option><option value="codex">Use Codex CLI</option><option value="separate">Use separate model</option></select></label>
+    </div><hr>`}
+    <h3>Privacy & discovery</h3>
+    <small>${host} · profile ${escapeText(state.profile)}</small>
+    <p>Choose what your chat model can use for discovery.</p>
+    ${Object.entries(labels).map(([s,label])=>`<label class="check"><input type="checkbox" value="${s}" ${state.sources.includes(s)?'checked':''}><span>${s[0].toUpperCase()+s.slice(1)}<small>${label}</small></span></label>`).join('')}
+    <small>Cards stay local. Your agent and its provider can see tool inputs and hidden goal conditions.</small>
+    <div id="preferences">
+      <label>Background scan model<select id="mode"><option value="host">Off · no history review</option><option value="codex">Use Codex CLI</option><option value="separate">Use separate model</option></select></label>
       <div id="custom">
         <label>Model ID<input id="model" maxlength="120" value="${escapeText(prefs.model)}" placeholder="Model name on your server"></label>
         <small id="codex-hint">Uses your signed-in Codex CLI at low reasoning effort. Authorized history and memory excerpts go to OpenAI. Codex usage limits apply.</small>
         <small id="server-hint">Authorized history and memory excerpts will go to <b>${escapeText(state.availableEndpoint||'invalid endpoint')}</b>. Set KEEPSAKE_MODEL_URL to change servers.</small>
       </div>
-    </div><hr><h3>Privacy & discovery</h3><p>${escapeText(state.agent)} · profile ${escapeText(state.profile)}<br>Live discovery uses the host model. Choose which sources it may use.</p>
-    ${Object.entries(labels).map(([s,label])=>`<label class="check"><input type="checkbox" value="${s}" ${state.sources.includes(s)?'checked':''}><span>${s[0].toUpperCase()+s.slice(1)}<small>${label}</small></span></label>`).join('')}
-    <small>The host can see hidden goal conditions. Locked achievements stay until earned or removed by you.</small>
+    </div>
     <details id="history" ${state.history.length?'open':''}><summary>Review history & saved memory</summary>
-    <p>Select a scan model and enable matching sources above. The plugin reviews existing records once, then checks for changes in the background. The provider may log excerpts and charge for usage.</p>
+    <p>Enable Conversation for chat history or Memory for saved memory. With a scan model selected, the running plugin checks these sources once and then reviews changes. The provider may log excerpts and charge for usage.</p>
     ${historyOptions}
     </details>
-    ${state.agent==='hermes'?`<label class="check"><input id="remove-sources" type="checkbox" ${state.removeSources?'checked':''}><span>Remove achievements when their source conversations are deleted<small>Only confirmed Hermes deletions. Keep cards with other authorized evidence.</small></span></label>`:'<small>Codex does not report confirmed chat deletions to Keepsake. Deleting a chat keeps its cards.</small>'}
-    <p class="muted">Stories are local. Your agent and its provider can see tool inputs.</p>
-    <button class="btn primary" id="save">Save preferences</button><hr>
+    ${state.agent==='hermes'?`<label class="check"><input id="remove-sources" type="checkbox" ${state.removeSources?'checked':''}><span>Remove achievements when their source conversations are deleted<small>Only confirmed Hermes deletions. Keep cards with other authorized evidence.</small></span></label>`:'<small>Deleting a Codex chat keeps its cards.</small>'}
+    <div class="actions" id="setup-actions">${setup?`<button class="btn" id="skip">${state.welcome?'Skip for now':'Cancel'}</button>`:''}
+      <button class="btn primary" id="save">${setup?'Save & open gallery':'Save preferences'}</button></div>
+    ${setup?'':`<hr>
     <h3>Scan progress</h3><small id="scan-status" role="status" style="white-space:pre-line">${escapeText(scanSummary())}</small>
     <div class="actions"><button id="rescan" class="btn" ${!canRescan()?'disabled':''}>Full retrospective rescan</button></div>
     <small>Recheck all saved history permissions, including previously reviewed entries. Existing achievements are preserved. Requires a running plugin.</small><hr>
-    <div class="row"><span>${state.pending} waiting to unlock</span><button class="danger" id="clear" ${state.pending?'':'disabled'}>Clear pending</button></div>`)
-  const displaySettings=presentation.bindSettings(prefs,render)
+    <div class="row"><span>${state.pending} waiting to unlock</span><button class="danger" id="clear" ${state.pending?'':'disabled'}>Clear pending</button></div>`}`)
+  if(setup){
+    $('#title').tabIndex=-1
+    $('#title').focus({preventScroll:true})
+    $('#skip').onclick=async()=>{
+      if(!state.welcome||await update({action:'skipWelcome'}))dialog.close()
+    }
+  }else{
+    $('#setup').onclick=()=>{
+      if(presentation.apply(prefs))render()
+      privacy(true)
+    }
+  }
+  const displaySettings=setup?null:presentation.bindSettings(prefs,render)
   const mode=$('#mode'), model=$('#model')
   mode.value=savedMode
   function showProvider(){
@@ -369,6 +423,7 @@ function privacy(){
   }
   mode.onchange=()=>{
     model.value=mode.value===savedMode?prefs.model:''
+    $('#history').open=mode.value!=='host'
     showProvider()
     sync()
   }
@@ -380,18 +435,19 @@ function privacy(){
       box.disabled=mode.value==='host'||!sourceBoxes.some(s=>s.checked&&s.value===box.dataset.source)
       if(box.disabled)box.checked=false
     }
+    if(setup)$('#save').disabled=state.welcome&&!sourceBoxes.some(box=>box.checked)
   }
   sourceBoxes.forEach(box=>box.onchange=sync)
   sync()
   const removeSources=$('#remove-sources')
   const rescan=$('#rescan')
-  if(state.history.length){
+  if(rescan&&state.history.length){
     const poll=setInterval(()=>{
       if(!rescan.isConnected)clearInterval(poll)
       else if(!document.hidden)update({action:'status'})
     },5000)
   }
-  rescan.onclick=async()=>{
+  if(rescan)rescan.onclick=async()=>{
     if(confirm('Run a fresh review of all saved authorized history and memory? This can use significant model quota. Unsaved settings will not apply.')){
       rescan.disabled=true
       if(await update({action:'rescan'}))privacy()
@@ -400,9 +456,9 @@ function privacy(){
   }
   $('#save').onclick=async()=>{
     const name=mode.value==='host'?'':model.value.trim()
-    const display=displaySettings()
+    const display=displaySettings?.()||{}
     // A visual change alone must never reauthorize a provider or resubmit permissions.
-    if((display.interfaceTheme!==prefs.interfaceTheme||display.appearance!==prefs.appearance)&&
+    if(displaySettings&&(display.interfaceTheme!==prefs.interfaceTheme||display.appearance!==prefs.appearance)&&
        name===prefs.model&&mode.value===savedMode&&(!removeSources||removeSources.checked===state.removeSources)&&
        [...sourceBoxes,...historyBoxes].every(box=>box.checked===box.defaultChecked)){
       if(await update({action:'display',...display})){dialog.close();toast('Preferences saved')}
@@ -415,10 +471,13 @@ function privacy(){
     }
     const sources=sourceBoxes.filter(x=>x.checked).map(x=>x.value)
     const history=historyBoxes.filter(x=>x.checked).map(x=>x.value)
-    if(history.length&&!confirm('Allow ongoing background scans of '+history.join(', ')+' with '+name+' at '+(mode.value==='codex'?'OpenAI via Codex CLI':endpoint)+'? Excerpts can be logged and usage charges may apply.'))return
-    if(await update({action:'sources',sources,history,background:!!history.length,removeSources:!!removeSources?.checked,...display,model:name,endpoint})){dialog.close();toast('Preferences saved')}
+    if(history.length&&!confirm('Allow initial and ongoing scans of '+history.join(', ')+' with '+name+' at '+(mode.value==='codex'?'OpenAI via Codex CLI':endpoint)+'? Excerpts can be logged and usage charges may apply.'))return
+    if(await update({action:'sources',sources,history,background:!!history.length,removeSources:!!removeSources?.checked,...display,model:name,endpoint})){
+      dialog.close()
+      toast(history.length?'Saved · Check scan progress in Settings':sources.length?'Saved · Live discovery only':'Saved · Discovery off')
+    }
   }
-  $('#clear').onclick=async()=>{
+  if(!setup)$('#clear').onclick=async()=>{
     if(confirm('Delete all pending achievements?')&&await update({action:'clear'}))privacy()
   }
 }
@@ -616,6 +675,6 @@ function share(group,period){
   for(const input of document.querySelectorAll('dialog input'))input.onchange=draw
   draw()
 }
-update()
+update().then(ok=>{if(ok&&state.welcome)privacy(true)})
 document.addEventListener('visibilitychange',()=>{if(refreshDue&&!dialog.open&&!document.hidden)update()})
 window.addEventListener('focus',()=>{if(!dialog.open&&state)update()})

@@ -120,6 +120,11 @@ def database(agent="codex"):
                 db.execute("ALTER TABLE goals ADD COLUMN target TEXT")
                 db.execute("ALTER TABLE moments ADD COLUMN target TEXT")
                 db.execute("PRAGMA user_version=5")
+            if db.execute("PRAGMA user_version").fetchone()[0] == 5:
+                db.execute("ALTER TABLE preferences ADD COLUMN welcomed INTEGER NOT NULL DEFAULT 0")
+                db.execute("""UPDATE preferences SET welcomed=1 WHERE model!='' OR EXISTS(SELECT 1 FROM settings)
+                              OR EXISTS(SELECT 1 FROM moments) OR EXISTS(SELECT 1 FROM goals)""")
+                db.execute("PRAGMA user_version=6")
             db.execute("PRAGMA secure_delete=ON")
             yield db
     finally:
@@ -440,11 +445,12 @@ def delete_card(db, target, block):
     db.execute("DELETE FROM moments WHERE id=?", (target[0],))
 
 
-def scan_status(db, agent):
+def scan_status(db, agent, now):
     return [dict(row, option=history.option(agent, row["file"])) for row in db.execute(
-        """SELECT file,source,CASE WHEN queued IS NULL THEN mode ELSE 'full' END AS mode,
+        """SELECT file,source,checked>0 AND checked<? AS overdue,
+           CASE WHEN queued IS NULL THEN mode ELSE 'full' END AS mode,
            CASE WHEN queued IS NULL THEN status ELSE 'Queued' END AS status,verification,tokens
-           FROM scans,discovery WHERE active""")]
+           FROM scans,discovery WHERE active""", (now-30,))]
 
 
 def gallery(data, agent="codex"):
@@ -452,7 +458,8 @@ def gallery(data, agent="codex"):
     with database(agent) as db:
         action = data.get("action")
         if action == "status":
-            return {"history": scan_status(db, agent)}
+            return {"history": scan_status(db, agent, now),
+                    "hasCards": bool(db.execute("SELECT 1 FROM moments LIMIT 1").fetchone())}
         if action in ("display", "sources") and ("interfaceTheme" in data or action == "display"):
             theme_id = data.get("interfaceTheme")
             if not isinstance(theme_id, str) or theme_id not in themes.catalog():
@@ -463,7 +470,9 @@ def gallery(data, agent="codex"):
             if appearance not in ("system", "light", "dark"):
                 raise ValueError("Invalid appearance.")
             db.execute("UPDATE preferences SET appearance=?", (appearance,))
-        if action == "sources":
+        if action == "skipWelcome":
+            db.execute("UPDATE preferences SET welcomed=1")
+        elif action == "sources":
             sources = data.get("sources")
             if not isinstance(sources, list) or not all(s in SOURCES for s in sources):
                 raise ValueError("Invalid sources.")
@@ -482,7 +491,7 @@ def gallery(data, agent="codex"):
             if tuple(previous) != (name, url):
                 db.execute("UPDATE scans SET verification='',tokens=0")
             invalidate(db)
-            db.execute("UPDATE preferences SET model=?,endpoint=?,last_input=''", (name,url))
+            db.execute("UPDATE preferences SET model=?,endpoint=?,last_input='',welcomed=1", (name,url))
             db.execute("UPDATE discovery SET remove_sources=?,consent=?", (remove, consent))
             db.execute("DELETE FROM settings")
             db.executemany("INSERT OR IGNORE INTO settings VALUES (?)", [(s,) for s in sources])
@@ -546,6 +555,7 @@ def gallery(data, agent="codex"):
         elif action not in (None, "display"):
             raise ValueError("Unknown action.")
         return {
+            "welcome": not db.execute("SELECT welcomed FROM preferences").fetchone()[0],
             "preferences": dict(db.execute("SELECT appearance,interface_theme AS interfaceTheme,model,endpoint FROM preferences").fetchone()),
             "agent": agent,
             "profile": history.profile(agent)[:8],
@@ -561,7 +571,7 @@ def gallery(data, agent="codex"):
             "newReplays": [r[0] for r in db.execute("SELECT period FROM replays WHERE notified<2 ORDER BY period DESC")],
             "ready": [r[0] for r in db.execute("SELECT period FROM replays ORDER BY period DESC")],
             "sources": enabled(db),
-            "history": scan_status(db, agent),
+            "history": scan_status(db, agent, now),
             "goals": [dict(r) for r in db.execute("""SELECT id,hidden,
                 CASE WHEN NOT hidden THEN title END AS title,
                 CASE WHEN NOT hidden THEN condition END AS condition FROM goals ORDER BY updated DESC""")],

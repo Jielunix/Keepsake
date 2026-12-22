@@ -55,6 +55,18 @@ class DiscoveryTests(unittest.TestCase):
             for text in texts:
                 print(json.dumps({"ts": NOW, "text": text}), file=log)
 
+    def test_scan_status_distinguishes_waiting_empty_completion_and_overdue(self):
+        self.configure("codex-conversation")
+        self.assertEqual(gallery({"action": "status"})["history"][0]["status"], "Waiting for plugin")
+        self.append("A routine question.")
+        self.scan()
+        status = gallery({"action": "status"})
+        self.assertFalse(status["hasCards"])
+        self.assertEqual(status["history"][0]["status"], "Caught up")
+        self.assertFalse(status["history"][0]["overdue"])
+        self.now.return_value += 120
+        self.assertTrue(gallery({"action": "status"})["history"][0]["overdue"])
+
     def test_incremental_history_with_original_day_and_replays(self):
         text = "I read my first Spanish novel on May 1, 2023."
         self.append(text, *map(str, range(LIMIT)))

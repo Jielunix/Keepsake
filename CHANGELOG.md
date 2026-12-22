@@ -1,5 +1,11 @@
 # Keepsake release log
 
+## 0.8.1 · Welcome and first reveal
+
+- Set up discovery in the gallery with all sources off by default. Skip setup or return through Settings. Existing profiles keep their permissions.
+- Reveal ready cards in sequence without closing the journal. The demo now starts with two ready cards.
+- See ready counts in the gallery and browser tab, a brief in-app notice for new arrivals and clearer scan progress. Desktop notifications remain unavailable.
+
 ## 0.8.0 · Background discovery
 
 - Keep the host model for live discoveries. Choose a separate lightweight model for the initial review, incremental updates and explicit full rescans.
@@ -18,7 +24,7 @@
 - Added [Library](library.png) for compact achievement rows and [Scrapbook](scrapbook.png) for dated illustrated stories. Classic keeps the Cabinet, Field Journal and Star Atlas as the default.
 - Preview themes in **Settings → Interface theme**. System, Light and Dark remain independent. Saving a visual change alone leaves discovery permissions and model settings untouched.
 - Added a [versioned JSON format](DESIGN.md#theme-format) for bundled themes with approved layouts, fonts and paired colors. No new runtime dependencies.
-- The local database adds a theme ID automatically. Existing appearance settings, stories and exports carry over. See [upgrade instructions](README.md#upgrading-to-06).
+- The local database adds a theme ID automatically. Existing appearance settings, stories and exports carry over. See [upgrade instructions for older collections](README.md#upgrading-to-08).
 
 ## 0.5.0 · Cabinet, Field Journal and Star Atlas
 
@@ -27,7 +33,7 @@
 - Explore yearly replays in the [Star Atlas](atlas.png). Select a star or jump to any dated entry. Monthly replays and series keep their compact player.
 - Added keyboard paging and responsive layouts in System, Light and Dark modes. The reveal animation follows the device’s reduced-motion preference.
 - Only revealed stories appear in journal pages, constellations and share previews. PNGs keep their paper background.
-- No new runtime dependencies, schema changes or agent permissions since 0.4. See [upgrade instructions](README.md#upgrading-to-06).
+- No new runtime dependencies, schema changes or agent permissions since 0.4. See [upgrade instructions for older collections](README.md#upgrading-to-08).
 
 ## 0.4.0 · Model selection and appearance
 

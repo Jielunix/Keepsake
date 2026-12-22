@@ -1,0 +1,54 @@
+# Keepsake roadmap
+
+[v0.8.1](../../CHANGELOG.md) is the current local prototype. Later releases are proposed. Use this page as the task list. The [decision log](DECISIONS.md) explains the choices.
+
+## Next up
+
+**v0.8.2 — Protect unfinished goals.** Start with the [four Spanish novel cases](EVALUATION.md#first-recognition-test). Keep the existing scanner and test fixture.
+
+- [ ] Reproduce the false awards for “nearly finished” and “never finished” with a deliberately wrong model response.
+- [ ] Keep the goal locked in both cases. Accept genuine completion once and process an ordinary plan without retrying it indefinitely.
+- [ ] Run the existing suite. Keep any further failures as separate cases for the next iteration.
+
+## Small releases
+
+Each row is a proposal with one main outcome. A refactor can ship on its own when the same tests pass before and after it.
+
+| Version | Focus | How we know it works |
+|---|---|---|
+| v0.9 | Extract useful observations from one fictional source. | The [four retention purposes](DECISIONS.md#observations-and-history) admit a meaningful trip and exclude unrelated chatter. No cards are created in this experiment. |
+| v0.9.1 | Refactor extraction and storage. | A corrected observation updates its dependent views. Repeating unchanged input creates no duplicates. [R20](REQUIREMENTS.md) |
+| v0.10 | Design a milestone from one stated direction. | With a short prompt, the model can propose a standalone milestone and a concrete condition before seeing the outcome. Compare a beginner and an experienced developer. [R05, R18](REQUIREMENTS.md) |
+| v0.11 | Evaluate existing milestones. | Run the [photography exercise](EVALUATION.md). Plans, cancellations and retellings earn nothing. Each qualifying event unlocks once. |
+| v0.11.1 | Refactor recognition. | Run the same cases with the same model. Preserve decisions, corrections and suppression. Compare latency and reported tokens before and after. |
+| v0.12 | Move live evaluation into the existing background worker. | Initial, incremental and full reviews use one configured model. Slow or failed discovery leaves chat responsive. Revocation discards late results. [R04, R14–R15](REQUIREMENTS.md) |
+| v0.13 | Add historical recognition in time order. | Earlier evidence can support a later accomplishment. Use “Before joining Keepsake” when only that timing is known. No invented path or date. [R09, R21](REQUIREMENTS.md) |
+| v0.14 | Add optional, editable monthly memories. | A holiday appears in a replay with zero medals. Corrections survive refresh. A quiet month can stay empty. [R19](REQUIREMENTS.md) |
+| v0.15 | Preview selected ChatGPT export excerpts locally. | Confirm exactly what leaves the device. Reimporting the same file makes no new discovery calls. [R02, R14](REQUIREMENTS.md) |
+| v0.16 | Run [standalone Keepsake](ARCHITECTURE.md#standalone-keepsake). | With both agent hosts closed, use the local app to process an approved snapshot and reveal a card. [R16](REQUIREMENTS.md) |
+| v0.17 | Connect multiple sources in one profile. | Pause sources independently. Review new sources once. Merge retellings while preserving edits, suppression and isolation between profiles. [R10, R17](REQUIREMENTS.md) |
+| v0.18 | Add native desktop alerts. | One neutral alert per delivery. Denying or ignoring it leaves the card available in the gallery. [R11](REQUIREMENTS.md) |
+| v1.0 | Verify the full year in review. | Revisit memories and revealed events once in the right periods. Preview sharing without private evidence, hidden conditions or unrevealed stories. [R13](REQUIREMENTS.md) |
+
+## Optional experiments
+
+- **Agent assistance.** Try a skill or plugin on a specific failure of the [short-prompt approach](ARCHITECTURE.md#model-and-tool-experiments). Keep it only if it helps under the same evidence and permission limits.
+- **Personal reflection.** Let someone ask about progress in a replay and choose whether to save a direction they share. Avoid guessing proximity to hidden achievements.
+- **Later ideas.** Remember This, Then and Now, and annual replays with photographs remain unscheduled.
+
+## Decisions that can wait
+
+Use the [provisional defaults](DECISIONS.md#questions-that-change-the-design) until the relevant trial.
+
+- [ ] **v0.10** · Try one inferred direction and compare grey, hidden and anonymous presentations. Ask whether the suggestion fits and whether the surprise survives. Q01, Q03.
+- [ ] **v0.15** · Compare a summary and selected conversations for the same month. Decide whether extra coverage warrants an export. Q06.
+- [ ] **v0.17** · Test deletion versus suppression and one event linked to two directions. Check the person's expectations after a rescan. Q05, Q07.
+- [ ] **v0.18** · Test reveal delays and quiet hours. Q04.
+
+## v0.8.1 · Welcome and first reveal
+
+- [x] **Fix Reveal Next.** Reveal both due cards in the same window. Keep tomorrow’s card hidden and ordinary paging independent. [R12](REQUIREMENTS.md)
+- [x] **Add a welcome screen.** Reuse Settings for sources, provider and model. Show destination and scope, allow skipping, and support reopening setup. [R01–R02](REQUIREMENTS.md)
+- [x] **Verify local installation.** Checked the CLI install and MCP handshake in an isolated profile. Documented the desktop path and clarified scan progress. [R01–R03](REQUIREMENTS.md)
+- [x] **Check notifications.** Verified the in-app notice, ready count and chat hint generation. Ignoring a hint keeps cards ready. Native desktop alerts are proposed for v0.18. [R11](REQUIREMENTS.md)
+- [ ] **First-use trial.** Observe a new user installing through the desktop app, reviewing the hook and finding the gallery without coaching. Check what the host actually displays when a hint is offered.

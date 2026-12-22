@@ -1,6 +1,6 @@
 # Keepsake
 
-[Release log](CHANGELOG.md) · [Dark Cabinet](dark.png) · [Field Journal](journal.png) · [Star Atlas](atlas.png) · [Gallery design](DESIGN.md)
+[Release log](CHANGELOG.md) · [Roadmap](keepsake/docs/ROADMAP.md) · [Dark Cabinet](dark.png) · [Field Journal](journal.png) · [Star Atlas](atlas.png) · [Gallery design](DESIGN.md)
 
 A private achievement collection for Codex and Hermes Agent. Ordinary conversations can turn into illustrated stories, revealed hours later. There’s no achievement catalog, score or streak to maintain.
 
@@ -16,10 +16,14 @@ python3 keepsake demo
 
 This opens a disposable collection with twelve fictional stories. If the browser doesn't open automatically, use the private URL printed in the terminal. The demo and its preferences disappear when you stop the command with Ctrl+C.
 
-1. Choose **Reveal** to open *Above the Clouds* in the Field Journal. Select **Finding my way outdoors** to play its two linked milestones.
+1. Choose **Reveal next** to open *Side B, At Last*. In that same window, choose **Reveal next** again to open *Above the Clouds*. The queue now says **All caught up**. Select **Finding my way outdoors** to play its two linked milestones.
 2. Close the journal and select **Adventure** in the Cabinet. Choose a medal and **Read in Field Journal** to page through just those stories.
 3. Choose the year beside Settings to open the Star Atlas. Try a star, then use the dated list to jump to the last story. **Share recap** lets you review a PNG of the year.
 4. Open [Journeys](journeys.png) to see a visible goal and a hidden one.
+
+## Upgrading to 0.8.1
+
+Already running 0.8? Refresh the installed plugin copy using the [Codex](#codex) or [Hermes](#hermes-agent) instructions and reopen the gallery from this checkout. Existing profiles keep their data and permissions. Choose **Settings → Open setup** to revisit the welcome screen.
 
 ## Upgrading to 0.8
 
@@ -29,13 +33,16 @@ Stop the old gallery and agent processes. Refresh the installed plugin copy as d
 
 ## Set up your collection
 
-1. Install the integration below and open a local session. Use `python3 keepsake` for the Codex gallery or `python3 keepsake hermes` for Hermes. Use the same profile environment for the gallery and plugin. Close the gallery whenever you like.
-2. In **Settings → Privacy & discovery**, enable the sources the host may use in live conversations. All sources start off.
-3. For background discovery, choose a **Background scan model**, enter a lightweight model ID and expand **Review history & saved memory**. Select sources, save and confirm the destination. The first scan begins when the authorised plugin is running. No new prompt is needed.
+1. Install [Codex](#codex) or [Hermes](#hermes-agent) integration and start a local session. From the project directory, open the gallery with `python3 keepsake` for Codex or `python3 keepsake hermes` for Hermes. Use the same profile as the plugin.
+2. **Welcome to Keepsake** opens for new profiles. All sources start off. Choose **Skip for now** to leave them off or select what your active chat model may use. Reopen this screen from **Settings → Open setup**.
+3. For live discovery alone, choose **Save & open gallery**. For background review, first choose a **Background scan model**, enter a model ID and select history under **Review history & saved memory**. Conversation enables chat history options. Memory enables saved memory options. These permissions also enable live discovery for the corresponding source.
+4. Save and confirm the scan destination and possible usage charges. The first review starts when the authorised plugin runs. Follow it in **Settings → Scan progress**. Opening the gallery alone does not start the worker.
 
 ### Codex
 
-Use a recent Codex CLI with plugin and hook support. From this checkout run
+**Desktop.** Open this project locally, restart the ChatGPT desktop app and open **Plugins**. If the repository marketplace appears, select **keepsake-local**, install **keepsake** and start a new local Codex session. If the source is missing, use the commands below. See OpenAI’s [local marketplace guide](https://developers.openai.com/codex/plugins/build).
+
+**CLI.** From the directory containing this README, run
 
 ```sh
 codex plugin marketplace add "$PWD"
@@ -43,7 +50,7 @@ codex plugin add keepsake@keepsake-local
 codex mcp list
 ```
 
-Look for the enabled `keepsake` server. Start Codex, open `/hooks` and review and trust the Keepsake **UserPromptSubmit** hook. In the desktop app use **Settings → Hooks**. Codex requires [hook review](https://developers.openai.com/codex/hooks) separately from installing the plugin. Check the hook again after updates. An organization policy can prevent local hooks or MCP servers from running.
+Look for the enabled `keepsake` server in `codex mcp list`. Review the **UserPromptSubmit** hook in `/hooks` in Codex CLI or **Settings → Hooks** where available. Trust it only after inspecting it. Codex requires [hook review](https://developers.openai.com/codex/hooks) separately from installing the plugin. Check again after updates. An organization policy can prevent local hooks or MCP servers from running.
 
 The [local marketplace](.agents/plugins/marketplace.json) installs a copy of the plugin. For local code changes, remove and add the plugin again. To uninstall, run `codex plugin remove keepsake@keepsake-local`, then `codex plugin marketplace remove keepsake-local` if you no longer need this marketplace.
 
@@ -87,7 +94,7 @@ The three built-ins use [versioned JSON files](keepsake/themes). Each selects a 
 
 ## Choosing a discovery model
 
-**Live discovery** always uses the host agent. **Off · live discovery only** disables background model calls. Configure one separate model for all three scan modes.
+**Live discovery** always uses the host agent. **Off · no history review** disables background model calls. Configure one separate model for all three scan modes.
 
 **Use Codex CLI** uses a model from your signed-in Codex account without changing the host chat model. Make sure a recent `codex` executable is on the agent’s PATH. In **Settings → Background scan model**, select **Use Codex CLI**, enter an available model ID such as `gpt-6.2-sol`, and save. Confirm the destination.
 
@@ -105,7 +112,7 @@ Each scan batch runs a separate low-effort, ephemeral, read-only `codex exec` in
 
 3. In **Settings → Background scan model**, choose **Use separate model**. Enter the server's exact model ID. Check the displayed destination and permitted sources, save and confirm. A running integration can start scanning as soon as you grant permission.
 4. For authentication, supply `KEEPSAKE_API_KEY` only in the agent environment through your secret manager and explicitly set the URL. The adapter sends a bearer token only when the URL variable is set. Never put a key in the model ID or URL. The gallery never needs the key. The Codex plugin declares the [MCP environment variables](https://developers.openai.com/codex/mcp) it needs. If the agent was launched outside your shell, check which variables it inherits.
-5. Switch back to **Off · live discovery only** to stop separate requests. Switching models invalidates outstanding review tickets and retains completed checkpoints.
+5. Switch back to **Off · no history review** to stop separate requests. Switching models invalidates outstanding review tickets and retains completed checkpoints.
 
 Only literal loopback hosts or `localhost` may use HTTP. Other hosts require HTTPS. Redirects, credentials in URLs and query strings are rejected. The URL and model ID are stored locally. **The scan provider receives authorised excerpts.** Hidden goal conditions are available to the live host only. A remote model can incur charges. Disable retrospective review before switching if you want those sources excluded.
 
@@ -161,7 +168,9 @@ For example, “I want to learn Java” may create a locked goal. Running your f
 
 For new live and incremental achievements, the event hash sets a 6–24 hour delay. The hooks check only the current message for simple focus, privacy and urgency signals. They skip discovery on those signals and slash commands. A few short English and Chinese closings, such as “Thanks!” or “晚安”, allow a single count-only chat hint if the agent considers the timing appropriate. Other messages stay free of unlock hints. This is a timing heuristic. Use the source switches for reliable control.
 
-Open the gallery and choose **Reveal** when ready. Unopened cards stay out of the Cabinet, search results, journal pages, series, replays and exports. After the delay the local gallery response contains the card, so the reveal is a presentation choice, not access control. A visible gallery checks at midnight, on focus and periodically while it knows about pending cards or active scans. No background process runs while everything is closed.
+The gallery banner and browser tab count ready cards. When the open gallery detects a new arrival, a brief in-app notice appears. **0.8.1 has no native desktop notifications.** Ignoring a notice leaves cards ready. Choose **Reveal next** or press the right arrow in a reveal to open the next ready card. **Done** closes the last one. Ordinary journal paging still follows your filters.
+
+Unopened cards stay out of the Cabinet, search results, journal pages, series, replays and exports. After the delay the local gallery response contains the card, so the reveal is a presentation choice, not access control. The visible gallery refreshes on focus, at midnight and about every 30 seconds while sources are enabled or cards are pending. Refreshing the gallery makes no model calls. No background process runs while everything is closed.
 
 **Replays** groups revealed stories by month and year. When a local calendar period ends, the next gallery check or eligible chat closing marks its replay ready. The new indicator stays until you play it. Late reveals join their original period. Dates default to the day of discovery when unknown. Edits, merges and deletions update future replays.
 

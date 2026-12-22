@@ -76,7 +76,7 @@ textarea{resize:vertical}
 p,h2,h3,.eyebrow{overflow-wrap:anywhere}
 .muted{color:var(--muted)}
 .empty{grid-column:1/-1;padding:60px 18px;text-align:center}
-.empty p{margin:12px auto;max-width:410px}
+.empty p{margin:12px auto;max-width:410px;white-space:pre-line}
 .empty button,.center button{margin:auto}
 dialog{width:min(478px,94vw);max-height:92dvh;background:var(--paper);border:none;color:inherit;padding:28px;border-radius:22px;box-shadow:0 15px 75px #0e183938}
 dialog::backdrop{background:#0d163c82;backdrop-filter:blur(4px)}
@@ -93,7 +93,7 @@ dialog p{margin:14px 0}
 label{display:block;font-weight:550;margin:13px 0}
 label input,label textarea{margin-top:5px;font-weight:400}
 .check{display:flex;align-items:center;gap:12px;padding:8px 0}
-.check input{width:19px;height:19px;margin:0;accent-color:var(--accent)}
+.check input{width:19px;height:19px;margin:0;accent-color:var(--accent);flex-shrink:0}
 small{display:block;font-size:13px;color:var(--muted);font-weight:400}
 .danger{color:var(--danger)}
 hr{border:0;border-top:1px solid var(--line);margin:20px 0}
@@ -125,9 +125,16 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 .lock{width:78px;height:78px;flex-shrink:0;border-radius:50%;background:var(--soft);display:grid;place-items:center;border:2px dashed #909dd6;color:var(--accent)}
 .goal.secret .lock{background:#27396d;color:#ffe39d}
 #history{margin:12px 0}
-#preferences{margin:22px 0}
-#preferences label{margin:10px 0}
-#preferences select{width:100%;max-width:none;margin-top:5px}
+#welcome .patch{width:72px;margin:0 -6px}
+#welcome h2{outline:none;margin:8px auto}
+#welcome p{margin:6px auto 12px;font-size:15px}
+#welcome+h3+small+p{margin:8px 0}
+dialog:has(#welcome){padding-block:18px 0;scroll-padding-bottom:84px}
+dialog:has(#welcome) #setup-actions{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:12px 0;margin-top:10px}
+dialog:has(#welcome) .check{margin:6px 0;padding:7px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+#preferences{margin:18px 0 10px}
+#preferences label,#appearance-options label{margin:10px 0}
+#preferences select,#appearance-options select{width:100%;max-width:none;margin-top:5px}
 #preferences small{overflow-wrap:anywhere}
 #history summary{cursor:pointer;font-weight:600}
 #history .check{margin:4px 0}

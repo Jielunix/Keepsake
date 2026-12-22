@@ -1,6 +1,6 @@
 {
   "name": "keepsake",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Find personal milestones in everyday work and life. Save a private collection with monthly and yearly replays.",
   "hooks": "./hooks/hooks.json",
   "mcpServers": "./.mcp.json"

@@ -24,6 +24,7 @@ def populate():
     today = date.today()
     year = today.year - (today.strftime("%m-%d") < "12-14")
     with database() as db:
+        db.execute("UPDATE preferences SET welcomed=1")
         for i, (day, title, story, theme, motif) in enumerate(EXAMPLES):
             db.execute("""INSERT INTO moments(day,title,story,theme,motif,source,due,favorite)
                        VALUES (?,?,?,?,?,?,0,?)""",
@@ -34,5 +35,5 @@ def populate():
             ("An Extra Chair", "Host a neighborhood supper at the community garden.", 1),
         ])
         refresh(db, time.time())
-        db.execute("UPDATE moments SET notified=2 WHERE motif!='summit'")
+        db.execute("UPDATE moments SET notified=2 WHERE motif NOT IN ('record','summit')")
         db.execute("UPDATE replays SET notified=2 WHERE period!=(SELECT max(period) FROM replays)")

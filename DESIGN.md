@@ -24,7 +24,7 @@ A face-down medal shows only the number of available surprises. **Reveal** ackno
 
 ![A dated print and the story of Above the Clouds](journal.png)
 
-The print uses the same drawing as the medal, with a rectangular crop. Its caption gives the accomplishment date. The facing page shows the source, title, recollection and theme. The pages stack on narrow screens. Paging follows the collection selection. A reveal outside that selection opens in the full collection so the new story remains readable without clearing filters.
+The print uses the same drawing as the medal, with a rectangular crop. Its caption gives the accomplishment date. The facing page shows the source, title, recollection and theme. The pages stack on narrow screens. Ordinary paging follows the collection selection. Reveal next advances through due, unseen stories independently of filters, then offers Done.
 
 ## Star Atlas
 
@@ -55,8 +55,8 @@ The [bundled files](keepsake/themes) are plain JSON. To try a palette in a devel
 
 Run `python3 keepsake demo` with a fresh temporary collection.
 
-1. Check that the Cabinet shows 11 medals. Open the latest year and its share preview. *Above the Clouds* should be absent from both.
-2. Reveal the new achievement. Verify the date, its series and the new count of 12. Filter to Adventure and page through its three stories with the arrow keys.
+1. Check that the Cabinet shows 10 medals and two ready. Open the latest year and its share preview. *Side B, At Last* and *Above the Clouds* should be absent from both.
+2. Reveal *Side B, At Last*. Press the right arrow in the open journal. Check that *Above the Clouds* opens with its series, **All caught up** and **Done**. Reload and check that all 12 medals remain. Filter to Adventure and page through its three stories with the arrow keys.
 3. In the latest year, move from the sixth story to the seventh. Jump to the last story, finish the year and replay it. Check that **Share recap** offers all 11 stories in that year. Open the prior year to check the single star.
 4. Play a month and a series. Save a PNG with one story deselected and check the preview against the saved file.
 5. With a search active, preview Library, then close Settings without saving. Confirm Classic and the same results return. Save Library in Dark mode, reload, and check that selecting a row opens the journal.

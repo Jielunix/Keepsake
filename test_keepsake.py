@@ -37,6 +37,19 @@ class CollectionTests(unittest.TestCase):
     def allow(self):
         gallery({"action": "sources", "sources": ["conversation"]})
 
+    def test_welcome_is_per_profile_and_skip_never_enables_discovery(self):
+        self.assertTrue(gallery({})["welcome"])
+        with self.assertRaises(ValueError):
+            gallery(dict(action="sources", sources=["conversation"], history=["codex-desktop"]))
+        self.assertTrue(gallery({})["welcome"])
+        gallery(dict(action="skipWelcome"))
+        state = gallery({})
+        self.assertFalse(state["welcome"])
+        self.assertEqual((state["sources"], state["history"]), ([], []))
+        self.assertTrue(gallery({}, "hermes")["welcome"])
+        gallery(dict(action="sources", sources=["memory"]), "hermes")
+        self.assertFalse(gallery({}, "hermes")["welcome"])
+
     def test_upgrade_preserves_saved_cards_and_preferences(self):
         path = os.path.join(os.environ["KEEPSAKE_HOME"], "collection.sqlite3")
         old = sqlite3.connect(path)
@@ -65,6 +78,7 @@ class CollectionTests(unittest.TestCase):
         for _ in range(2):
             state = gallery({})
             card, = state["items"]
+            self.assertFalse(state["welcome"])
             self.assertEqual(state["sources"], [])
             self.assertTrue(card["favorite"])
             self.assertFalse(card["fresh"])
@@ -156,6 +170,23 @@ class CollectionTests(unittest.TestCase):
         gallery(dict(action="delete", id=first["id"]))
         with database() as db:
             self.assertFalse(db.execute("SELECT 1 FROM aliases WHERE moment=?", (first["id"],)).fetchone())
+
+    def test_ready_cards_survive_ignored_alert_and_reveal_one_at_a_time(self):
+        self.allow()
+        with database() as db:
+            for i, due in enumerate((DEC, DEC, JAN)):
+                save(db, {**EVENT, "event": f"concert {i}", "story": f"Show {i}"}, due, retrospective=True)
+        self.assertIn("2 new achievements unlocked", turn("Thanks!"))
+        self.assertEqual(turn("Thanks!"), "")
+        for remaining in (2, 1):
+            ready = [m for m in gallery({})["items"] if m["fresh"]]
+            self.assertEqual(len(ready), remaining)
+            gallery(dict(action="seen", id=ready[-1]["id"]))
+        state = gallery({})
+        self.assertFalse(any(m["fresh"] for m in state["items"]))
+        self.assertEqual(state["pending"], 1)
+        self.now.return_value = JAN
+        self.assertEqual([m["story"] for m in gallery({})["items"] if m["fresh"]], ["Show 2"])
 
     def test_hidden_cards_cannot_be_merged_or_marked_seen(self):
         self.allow()
