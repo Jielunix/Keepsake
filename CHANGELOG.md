@@ -1,5 +1,10 @@
 # Keepsake release log
 
+## 0.9.1 · Offline corrections and repeat imports
+
+- The [fictional journal test](keepsake/docs/EVALUATION.md#fictional-journal) saves four observations in a temporary SQLite database. Correcting a memory updates its summary and preserves the original quote and personal caption.
+- Reopening the database and importing the same observations again keeps one copy of each. The gallery, background scans and profile databases are unchanged.
+
 ## 0.9.0 · Observations from a fictional journal
 
 - [Try the experiment](keepsake/docs/EVALUATION.md#fictional-journal) with an offline test or a single model request. Each observation links an exact passage to its source, report date and purpose.

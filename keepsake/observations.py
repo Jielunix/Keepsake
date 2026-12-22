@@ -1,5 +1,6 @@
 """One fictional source. This experiment never opens a collection."""
 import json
+import sqlite3
 import sys
 import time
 
@@ -48,12 +49,8 @@ def group_memories(observations, records):
     return kept
 
 
-def trial(name, url, journal=JOURNAL):
-    records = [dict(record=i, reported=day, text=text) for i, (day, text) in enumerate(journal)]
-    evidence = dict(source="fictional-journal", records=records)
-    start = time.monotonic()
-    findings, verification, tokens = model.request_findings(name, url, RULES, evidence)
-    elapsed = round(time.monotonic() - start, 3)
+def extract(findings, evidence):
+    records = evidence["records"]
     observations = []
     for item in findings:
         if item.keys() - {"same_as"} != {"record", "quote", "purposes"}:
@@ -72,7 +69,56 @@ def trial(name, url, journal=JOURNAL):
             if "milestone" in purposes:
                 quote = scanner.evidence_sentence(record["text"], quote)
             observations.append(dict(item, quote=quote, source=evidence["source"], reported=record["reported"]))
-    return dict(observations=group_memories(observations, records), verification=verification, tokens=tokens, seconds=elapsed)
+    return group_memories(observations, records)
+
+
+def trial(name, url, journal=JOURNAL):
+    records = [dict(record=i, reported=day, text=text) for i, (day, text) in enumerate(journal)]
+    evidence = dict(source="fictional-journal", records=records)
+    start = time.monotonic()
+    findings, verification, tokens = model.request_findings(name, url, RULES, evidence)
+    elapsed = round(time.monotonic() - start, 3)
+    return dict(observations=extract(findings, evidence), verification=verification, tokens=tokens, seconds=elapsed)
+
+
+def store(db, observations):
+    """Save validated observations in the caller's offline trial database."""
+    # shortcut: record numbers are stable for a fixed journal, use source IDs before supporting revisions.
+    db.execute("""CREATE TABLE IF NOT EXISTS observations (
+        id INTEGER PRIMARY KEY, source TEXT NOT NULL, record INTEGER NOT NULL,
+        quote TEXT NOT NULL, reported TEXT NOT NULL, purposes TEXT NOT NULL,
+        retellings TEXT NOT NULL, correction TEXT, caption TEXT NOT NULL DEFAULT '',
+        UNIQUE(source, record, quote))""")
+    db.executemany("""INSERT INTO observations (source, record, quote, reported, purposes, retellings)
+        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(source, record, quote) DO NOTHING""",
+        ((o["source"], o["record"], o["quote"], o["reported"],
+          json.dumps(o["purposes"]), json.dumps(o.get("retellings", []))) for o in observations))
+
+
+def edit(db, observation_id, *, correction=None, caption=None):
+    if correction is not None and (not isinstance(correction, str) or not correction.strip()):
+        raise ValueError("Invalid correction")
+    if caption is not None and not isinstance(caption, str):
+        raise ValueError("Invalid caption")
+    if type(observation_id) is not int or (correction is None and caption is None):
+        raise ValueError("Invalid observation edit")
+    changed = db.execute("""UPDATE observations SET correction=COALESCE(?, correction),
+        caption=COALESCE(?, caption) WHERE id=?""", (correction, caption, observation_id))
+    if not changed.rowcount:
+        raise ValueError("Unknown observation")
+
+
+def read(db):
+    rows = db.execute("SELECT * FROM observations ORDER BY source, record, id")
+    rows.row_factory = sqlite3.Row
+    result = []
+    for row in rows:
+        item = dict(row)
+        item["purposes"] = json.loads(row["purposes"])
+        item["retellings"] = json.loads(row["retellings"])
+        item["summary"] = f"Reported {row['reported']} · {row['correction'] or row['quote']}"
+        result.append(item)
+    return result
 
 
 if __name__ == "__main__":

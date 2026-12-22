@@ -15,7 +15,15 @@ Run `python3 -m unittest -v test_model -k observations` from the project root fo
 | 4 | Moved into a place of their own | Life change |
 | 5 | Bin collection reminder | Skipped because the stub gives no purpose |
 
-No cards, goals or observations are saved. The application checks references, exact quotes and allowed purposes. The model still judges personal relevance. A stub cannot measure how well a model separates ordinary chatter from meaningful experiences.
+The trial checks references, exact quotes and allowed purposes without opening a collection. A stub cannot measure how well a model separates ordinary chatter from meaningful experiences.
+
+**Offline storage check (v0.9.1).** The tests save the four retained observations in a temporary SQLite database. They create no cards or goals and make no live model requests.
+
+1. Add a personal caption to the July trip, then correct the saved destination to Launceston. The summary changes. The original quote still says Hobart and the caption stays exactly as written.
+2. Close and reopen the database. Import the unchanged journal again. All four observations, including the correction and caption, survive without duplicates.
+3. In the separate retellings case, the July trip keeps all three source references. The October trip still says Hobart.
+
+This check matches observations by source, record number and original quote. It covers direct corrections to saved observations. Revised or reordered source entries remain untested.
 
 **Optional model trial.** Running `python3 -m keepsake.observations MODEL ENDPOINT` sends the six fictional entries to the named provider once and may incur charges. Use an available model ID and either `codex://exec` or the exact [Chat Completions endpoint](../../README.md#choosing-a-discovery-model). Compare the printed JSON against the table. It includes elapsed seconds, model verification and reported tokens (zero if unavailable).
 

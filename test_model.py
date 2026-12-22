@@ -1,10 +1,12 @@
 import io
 import json
 import os
+import sqlite3
 import subprocess
 import tempfile
 import time
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -166,7 +168,7 @@ class ModelTests(unittest.TestCase):
         dispatch("codex","keep_moment",dict(SAMPLE,source="conversation"))
         self.assertEqual(gallery({})["pending"],1)
 
-    def test_observations_from_fictional_journal(self):
+    def fictional_journal(self):
         trip = "Our family trip to Hobart was the highlight of my year."
         self.answer([
             dict(record=0, quote=observations.JOURNAL[0][1], purposes=["direction"]),
@@ -176,19 +178,59 @@ class ModelTests(unittest.TestCase):
             dict(record=4, quote=observations.JOURNAL[4][1], purposes=["life_change"]),
             dict(record=5, quote=observations.JOURNAL[5][1], purposes=[]),
         ])
-        result = observations.trial("small", model.endpoint())
+        return observations.trial("small", model.endpoint())["observations"]
+
+    def test_observations_from_fictional_journal(self):
+        kept = self.fictional_journal()
         self.http.request.assert_called_once()
         messages = json.loads(self.http.request.call_args.args[2])["messages"]
         self.assertNotIn("motif", messages[0]["content"])
         records = json.loads(messages[1]["content"])["records"]
         self.assertEqual([r["text"] for r in records], [text for _, text in observations.JOURNAL])
-        kept = result["observations"]
         self.assertEqual([(o["record"], o["purposes"]) for o in kept],
                          [(0, ["direction"]), (2, ["milestone"]), (3, ["memory"]), (4, ["life_change"])])
         self.assertEqual(kept[1]["quote"], observations.JOURNAL[2][1])
         self.assertEqual(kept[2], dict(source="fictional-journal", record=3, reported="2026-07-18",
-                                       quote=trip, purposes=["memory"]))
+                                       quote="Our family trip to Hobart was the highlight of my year.",
+                                       purposes=["memory"]))
         self.assertFalse(list(self.root.rglob("*.sqlite*")))
+
+    def test_observations_survive_correction_and_repeat_import(self):
+        path = self.root / "journal.sqlite3"
+        kept = self.fictional_journal()
+        caption = "We almost booked Hobart again."
+        with closing(sqlite3.connect(path)) as db, db:
+            observations.store(db, kept)
+            before = observations.read(db)
+            trip = before[2]
+            self.assertIn("Hobart", trip["summary"])
+            observations.edit(db, trip["id"], caption=caption)
+            corrected = trip["quote"].replace("Hobart", "Launceston")
+            observations.edit(db, trip["id"], correction=corrected)
+            after = observations.read(db)
+            self.assertEqual(len(after), 4)
+            self.assertIn("Launceston", after[2]["summary"])
+            self.assertNotIn("Hobart", after[2]["summary"])
+            self.assertEqual(after[2]["caption"], caption)
+            self.assertEqual(after[2]["quote"], "Our family trip to Hobart was the highlight of my year.")
+            self.assertEqual(after[:2] + after[3:], before[:2] + before[3:])
+
+        with closing(sqlite3.connect(path)) as db, db:
+            self.assertEqual(observations.read(db), after)
+            observations.store(db, self.fictional_journal())
+            self.assertEqual(observations.read(db), after)
+        self.assertFalse(list(self.root.rglob("collection.sqlite3")))
+
+    def test_observations_reject_invalid_edits(self):
+        with closing(sqlite3.connect(":memory:")) as db:
+            observations.store(db, self.fictional_journal())
+            before = observations.read(db)
+            key = before[0]["id"]
+            for target, change in [(key, {"correction": " "}), (key, {"caption": 1}),
+                                   (True, {"caption": "Wrong row"}), (-1, {"caption": "Missing"})]:
+                with self.subTest(target=target, change=change), self.assertRaises(ValueError):
+                    observations.edit(db, target, **change)
+            self.assertEqual(observations.read(db), before)
 
     def test_observations_reject_unsupported_claims(self):
         valid = dict(record=0, quote=observations.JOURNAL[0][1], purposes=["direction"])
@@ -210,6 +252,17 @@ class ModelTests(unittest.TestCase):
         self.assertEqual([o["record"] for o in july["retellings"]], [1, 2])
         self.assertEqual(july["retellings"][1]["quote"], journal[2][1])
         self.assertEqual(october["record"], 3)
+        with closing(sqlite3.connect(":memory:")) as db:
+            observations.store(db, [july, october])
+            first, second = observations.read(db)
+            observations.edit(db, first["id"], correction="Our July trip was to Launceston.")
+            observations.store(db, [july, october])
+            updated, unchanged = observations.read(db)
+            self.assertIn("Launceston", updated["summary"])
+            self.assertEqual(updated["quote"], journal[0][1])
+            self.assertEqual(updated["retellings"], july["retellings"])
+            self.assertEqual(unchanged, second)
+            self.assertIn("Hobart", unchanged["summary"])
         for invalid in (False, -1, 2, 3):
             findings[2]["same_as"] = invalid
             self.answer(findings)

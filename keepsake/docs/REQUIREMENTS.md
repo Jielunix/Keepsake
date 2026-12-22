@@ -22,7 +22,7 @@ These are acceptance checks for the target prototype. No row claims a passing te
 | R09 | A completed event predates the relevant milestone, even if recounted afterwards | Use it as context for future designs. No award, review suggestion or alert for that event. If timing or completion is disputed for an existing milestone, hold the decision quietly. | D08, P05 |
 | R10 | A second approved source describes the same event, or the user merges cards, edits a title or suppresses an event | Preserve edits and aliases, avoid duplicate unlocks and keep blocked events out of scans and replays. Distinguish a genuinely new occurrence. | D04, Q05, Q07 |
 | R18 | A professional Java developer with an existing publication milestone releases their library | Allow one standalone achievement. Prior Java experience can provide context. Do not invent a first program, dates or a sequence of earlier medals. | D08, D10, P06 |
-| R20 | A source includes a valued family trip and unrelated routine messages | [v0.9 trial](EVALUATION.md#fictional-journal) · Keep only observations serving a purpose in D12. Link the trip to its supporting source without awarding a medal. v0.9.1 target · Correcting the destination updates derived summaries without overwriting personal edits or duplicating observations. | D11, D12 |
+| R20 | A source includes a valued family trip and unrelated routine messages | [v0.9.1 offline trial](EVALUATION.md#fictional-journal) · Keep only observations serving a purpose in D12. Link the trip to its source without awarding a medal. A direct correction updates the summary and preserves the quote and personal caption. Reopening storage and repeating the same import must preserve edits without duplicating observations. | D11, D12 |
 
 ## Delivery and replay
 
