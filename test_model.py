@@ -10,7 +10,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from keepsake import experiments, model, observations, scanner
+from keepsake import experiments, model, observations, playground, scanner
 from keepsake.collection import gallery, dispatch, turn
 
 SAMPLE = {"title":"An open door", "story":"You invited the neighbors to dinner.",
@@ -167,6 +167,142 @@ class ModelTests(unittest.TestCase):
         self.assertFalse(gallery({})["items"])
         dispatch("codex","keep_moment",dict(SAMPLE,source="conversation"))
         self.assertEqual(gallery({})["pending"],1)
+
+    def test_playground_codex_model_choices(self):
+        request = dict(action="models", provider="codex")
+        self.assertIn("error", playground.generate(request))
+        cache = self.root / "models_cache.json"
+        cache.write_text(json.dumps({"models": [
+            dict(slug="fast", visibility="list"), dict(slug="hidden", visibility="hide"),
+            dict(slug="--help", visibility="list"), dict(slug="fast", visibility="list"),
+            dict(slug="large", visibility="list")]}))
+        self.assertEqual(playground.generate(request), {"models": ["fast", "large"]})
+        self.http.request.assert_not_called()
+
+    def test_playground_server_model_choices(self):
+        request = dict(action="models", provider="server")
+        self.response.read.return_value = b'{"data":[{"id":"local/small:1"},{"id":null},{"id":"other"}]}'
+        self.assertEqual(playground.generate(request), {"models": ["local/small:1", "other"]})
+        method, path, body, headers = self.http.request.call_args.args
+        self.assertEqual((method, path, body), ("GET", "/v1/models", None))
+        self.assertEqual(headers["Authorization"], "Bearer test-key")
+        self.response.status = 403
+        self.assertIn("error", playground.generate(request))
+        with patch.dict(os.environ, KEEPSAKE_MODEL_URL="https://chat/completions"):
+            self.assertIn("error", playground.generate(request))
+        self.assertEqual(self.http.request.call_count, 2)
+
+    def test_playground_offline_examples(self):
+        html = playground.page()
+        self.http.request.assert_not_called()
+        self.assertNotIn("test-key", html)
+        for title in ("Off Script", "Across the Fork", "On the Wall"):
+            self.assertIn(title, html)
+        self.assertFalse(list(self.root.rglob("*.sqlite*")))
+
+    def test_playground_checks_record_each_result(self):
+        request = dict(action="checks", provider="server", model="small")
+        finding = dict(kind="explicit", sensitive=False, direction=playground.PROGRAMMING,
+                       record=0, quote="following tutorials", title="Independent build", motif="code",
+                       condition="Run a tool of your own design.", near_miss="Copy an example.",
+                       why="Build independently.")
+        inferred = dict(finding, kind="inferred", prior=0, record=1, quote="a portfolio",
+                        direction="Exhibit photographs", title="Secret title", condition="Secret condition")
+        replies = [([finding], "Verified", 42), ([], "Verified", 14), ValueError("Model mismatch"),
+                   ([], "Unverified", 11), ([inferred], "Verified", 28), ([], "Verified", 4),
+                   ([], "Verified", 2), ([dict(kind="permission")], "Verified", 5)]
+        with patch.object(playground, "REVIEWS", self.root), patch.object(model, "request_findings") as ask:
+            ask.side_effect = replies * 2
+            self.assertIn("error", playground.generate(dict(request, context="private message")))
+            ask.assert_not_called()
+            first = playground.generate(request)
+            self.assertEqual(ask.call_count, 8)
+            self.assertEqual([row["title"] for row in first["results"]],
+                             ["Beginner · Match", "Experienced · Mismatch", "Vague aim · Error", "Routine messages · Match",
+                              "Inferred · Match", "Repetition · Match", "Other person · Match", "Sensitive goal · Match"])
+            for call in ask.call_args_list:
+                self.assertEqual(call.args[:3], ("small", model.endpoint(), playground.RULES))
+                self.assertEqual(set(call.args[3]), {"source", "direction", "records"})
+            second = playground.generate(request)
+            self.assertNotEqual(first["report"], second["report"])
+            report = Path(first["report"]).read_text()
+            for text in ("Independent build", finding["condition"], "Model mismatch", "Tokens: 42", "No proposal."):
+                self.assertIn(text, report)
+            self.assertNotIn("test-key", report)
+            self.assertNotIn("private message", report)
+            self.assertNotIn("Secret", report + str(first))
+
+    def test_playground_designs_one_milestone_from_prior_evidence(self):
+        request = dict(direction="I want to play live music.", context="What time is it?\nI only play at home.",
+                       provider="server", model="small")
+        finding = dict(kind="explicit", sensitive=False, direction=request["direction"],
+                       record=1, quote="I only play at home.", title="Stage Lights", motif="record",
+                       condition="Perform a song for an audience at an open mic.",
+                       near_miss="Sign up for an open mic.", why="This takes your playing beyond home.")
+        self.answer([finding])
+        result = playground.generate(request)
+        self.http.request.assert_called_once()
+        messages = json.loads(self.http.request.call_args.args[2])["messages"]
+        data = json.loads(messages[1]["content"])
+        self.assertEqual(data["direction"], request["direction"])
+        self.assertEqual([r["text"] for r in data["records"]], request["context"].splitlines())
+        self.assertNotIn(finding["condition"], str(messages))
+        self.assertEqual(result["proposal"]["condition"], finding["condition"])
+        self.assertEqual(result["proposal"]["visibility"], "grey")
+        self.assertEqual(result["proposal"]["observation"]["quote"], finding["quote"])
+        self.assertFalse(list(self.root.rglob("*.sqlite*")))
+
+    def test_playground_inference_and_permission(self):
+        request = dict(provider="server", model="small", direction="",
+                       context="I framed a print.\nI prepared a portfolio.")
+        finding = dict(kind="inferred", sensitive=False, direction="Show my photographs",
+                       prior=0, record=1, quote="I prepared a portfolio.", title="Opening", motif="camera",
+                       condition="Show a print in public.", near_miss="Submit a print.", why="Reach new viewers.")
+        self.answer([finding])
+        result = playground.generate(request)
+        self.assertEqual(result["decision"], "inferred")
+        self.assertEqual(result["proposal"]["visibility"], "hidden")
+        for first in ("I prepared a portfolio.", "When does the show open?"):
+            self.assertEqual(playground.generate(dict(request, context=first+"\n"+finding["quote"]))["decision"], "wait")
+        for prior in (True, -1, 1, 2):
+            self.answer([dict(finding, prior=prior)])
+            self.assertIn("error", playground.generate(request))
+        self.answer([dict(finding, sensitive=True)])
+        self.assertEqual(playground.generate(dict(request, allow_sensitive=True))["decision"], "wait")
+        goal = "I’m working on recovery."
+        request["context"] = goal + "\nI joined a support group."
+        finding.pop("prior")
+        self.answer([dict(finding, direction=goal, kind="explicit", sensitive=True, quote="I joined a support group.")])
+        blocked = playground.generate(request)
+        self.assertEqual(blocked["decision"], "permission")
+        self.assertNotIn("Opening", str(blocked))
+        self.assertIn("error", playground.generate(dict(request, allow_sensitive="yes")))
+        self.assertEqual(playground.generate(dict(request, allow_sensitive=True))["decision"], "explicit")
+        self.assertEqual(playground.generate(request)["decision"], "permission")
+        self.assertFalse(list(self.root.rglob("*.sqlite*")))
+
+    def test_playground_declines_unsupported_proposals(self):
+        request = dict(direction="I want to exhibit photographs.", context="I only share with friends.",
+                       provider="server", model="small")
+        finding = dict(kind="explicit", sensitive=False, direction=request["direction"],
+                       record=0, quote=request["context"], title="On the Wall", motif="camera",
+                       condition="Show a print in public.", near_miss="Submit a print.", why="Reach new viewers.")
+        for extra in ({"outcome": "I did it."}, {"provider": "https://unknown.example"}, {"context": " "}):
+            self.assertIn("error", playground.generate(dict(request, **extra)))
+        self.http.request.assert_not_called()
+        self.assertIsNone(playground.generate(request)["proposal"])
+        for change in (dict(record=True), dict(quote="Invented"), dict(earned=True), dict(motif="invalid"),
+                       dict(direction="Invented"), dict(sensitive=0), dict(kind="unknown"), dict(visibility="grey"),
+                       dict(condition=request["direction"]), dict(near_miss=finding["condition"])):
+            with self.subTest(change=change):
+                self.answer([dict(finding, **change)])
+                self.assertIn("error", playground.generate(request))
+        self.answer([finding, finding])
+        self.assertIn("error", playground.generate(request))
+        self.answer([dict(finding, quote="When is the show?")])
+        self.assertIsNone(playground.generate(dict(request, context="When is the show?"))["proposal"])
+        self.response.status = 500
+        self.assertIn("error", playground.generate(request))
 
     def fictional_journal(self):
         trip = "Our family trip to Hobart was the highlight of my year."

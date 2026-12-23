@@ -2,7 +2,7 @@
 
 ## Current stack
 
-The v0.9.1 gallery runs locally with Python 3.10+ and a browser. It needs no third-party Python packages or JavaScript build step.
+The v0.10.0 gallery runs locally with Python 3.10+ and a browser. It needs no third-party Python packages or JavaScript build step.
 
 | Layer | Implementation |
 |---|---|
@@ -12,7 +12,11 @@ The v0.9.1 gallery runs locally with Python 3.10+ and a browser. It needs no thi
 | Discovery | The active agent handles live decisions. A [Python worker thread](../scanner.py) handles approved scans via [Codex CLI or a Chat Completions endpoint](../model.py). The chosen provider can receive excerpts. |
 | Tests | Python `unittest` with temporary databases, simulated time and stub model responses. |
 
-The [observation experiment](../observations.py) uses the same model transports with its own prompt. The command prints validated observations without opening SQLite. The [offline tests](EVALUATION.md#fictional-journal) pass those observations to a separate temporary database. Each summary uses the correction if present, leaving the quoted evidence and caption intact. The following sections describe proposals on the [roadmap](ROADMAP.md).
+The [observation experiment](../observations.py) uses the same model transports with its own prompt. The command prints validated observations without opening SQLite. The [offline tests](EVALUATION.md#fictional-journal) pass those observations to a separate temporary database. Each summary uses the correction if present, leaving the quoted evidence and caption intact.
+
+The [milestone playground](../playground.py) uses the gallery’s loopback server with a separate request handler. The selected model judges personal intent, progression and sensitivity from fictional messages and an optional direction. The application validates quoted evidence, checks that an inference cites distinct earlier and later messages, and assigns [default visibility](DECISIONS.md#v010-trial-decisions). The model can still misunderstand meaning or sensitivity.
+
+The first request sends the supplied text to the selected provider. A permission prompt controls a second request for a sensitive goal. Reviewers can compare visibility locally because the browser receives the fictional proposal. This preview is unsuitable for protecting real hidden achievements. No collection is opened. The following sections describe proposals on the [roadmap](ROADMAP.md).
 
 ## Model and tool experiments
 

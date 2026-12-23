@@ -113,24 +113,40 @@ def request_findings(name, url, rules, evidence):
     return findings, "Verified" if served else "Unverified", tokens
 
 
-def chat_findings(name, url, rules, evidence):
+def _server_request(url, body=None):
     parts = urlsplit(url)
     headers = {"Content-Type": "application/json"}
     key = os.environ.get("KEEPSAKE_API_KEY")
     if key and "KEEPSAKE_MODEL_URL" in os.environ:
         headers["Authorization"] = "Bearer " + key
+    connection = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
+    client = connection(parts.hostname, parts.port, timeout=5 if body is None else 20)
+    try:
+        client.request("GET" if body is None else "POST", parts.path, body, headers)
+        response = client.getresponse()
+        if response.status != 200:
+            raise ValueError
+        return json.loads(response.read(131072))
+    finally:
+        client.close()
+
+
+def server_models():
+    parts = urlsplit(endpoint())
+    path = parts.path.rstrip("/")
+    if not path.endswith("/chat/completions"):
+        raise ValueError("Model discovery requires a /chat/completions endpoint.")
+    try:
+        url = parts._replace(path=path.removesuffix("/chat/completions") + "/models").geturl()
+        return _server_request(url)["data"]
+    except (OSError, http.client.HTTPException, KeyError, ValueError, TypeError, RecursionError):
+        raise ValueError("Could not load models. Check the server and its /models endpoint.") from None
+
+
+def chat_findings(name, url, rules, evidence):
     body = json.dumps({"model": name, "messages": [
         {"role": "system", "content": rules},
         {"role": "user", "content": json.dumps(evidence, ensure_ascii=False)}
     ]}).encode()
-    connection = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
-    client = connection(parts.hostname, parts.port, timeout=20)
-    try:
-        client.request("POST", parts.path, body, headers)
-        response = client.getresponse()
-        if response.status != 200:
-            raise ValueError
-        envelope = json.loads(response.read(131072))
-        return json.loads(envelope["choices"][0]["message"]["content"]), envelope.get("model"), envelope.get("usage")
-    finally:
-        client.close()
+    envelope = _server_request(url, body)
+    return json.loads(envelope["choices"][0]["message"]["content"]), envelope.get("model"), envelope.get("usage")

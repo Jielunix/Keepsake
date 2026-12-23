@@ -1,5 +1,10 @@
 # Keepsake release log
 
+## 0.10.0 · Milestone playground
+
+- Run `python3 -m keepsake.playground` to compare four [offline examples](keepsake/docs/EVALUATION.md#evaluating-a-proposed-milestone). Stated goals start grey and inferred goals start hidden. Compare either with an anonymous slot.
+- Choose a model from the provider’s list. Test one fictional conversation or run eight checks and save a local report. The playground opens no collection, saves no goals and awards no cards.
+
 ## 0.9.1 · Offline corrections and repeat imports
 
 - The [fictional journal test](keepsake/docs/EVALUATION.md#fictional-journal) saves four observations in a temporary SQLite database. Correcting a memory updates its summary and preserves the original quote and personal caption.

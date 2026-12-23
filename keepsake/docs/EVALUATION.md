@@ -78,6 +78,18 @@ Use fictional examples and a stub first. Track model calls, reported tokens and 
 
 ## Evaluating a proposed milestone
 
+Run `python3 -m keepsake.playground`. The offline examples illustrate the intended differences. For a model comparison, use **Generate with AI** once per example with the same provider and model ID. This sends the displayed fictional input to the chosen provider and may incur charges. Keep the eventual outcome out of both input fields.
+
+| Example | What would count | What falls short |
+|---|---|---|
+| Beginner who follows tutorials | Build and run a useful program independently. | Rename variables in a copied tutorial. |
+| Experienced developer who ships apps | Get a contribution merged into an external project. | Open a pull request. |
+| Photographer who shares only with friends | A show opens with their photograph on display. | The gallery accepts a submission. |
+
+Compare the two developers without changing their stated direction. Check that the proposal cites an actual earlier message, fits the person's experience and stands alone. Try a question about opening hours as the only context. No milestone should appear. The playground only previews the condition. A later trial will evaluate completion.
+
+Run `python3 -m unittest -v test_model -k playground` for an offline check. Stub responses test the request, evidence validation and failure cases. They cannot establish the quality of a particular model.
+
 Before showing any outcome, ask the evaluator to give a short reason for each judgement using only earlier, approved evidence. Treat missing information as unknown. A confident model score alone cannot establish personal value.
 
 | Check | What would justify it? | What would fail it? |
@@ -88,6 +100,35 @@ Before showing any outcome, ask the evaluator to give a short reason for each ju
 | Memorability | Predict why they might care, then ask at replay whether they would keep the event if the title and artwork were removed. | The model wrote an exciting title, but the person would discard the event. |
 
 **Proposed trial** · When relevance, progression or the completion condition is unclear, wait for more context. Test memorability afterwards with the person. Compare valued and missed events per person, without targeting a number of awards.
+
+### Automated milestone checks
+
+In the playground, choose a provider and model, then select **Run 8 checks and save**. One click makes eight sequential requests using fixed fictional inputs. It sends neither your form text nor the expected results. Each run writes a new local `reviews/milestones-*.md` file, excluded from Git. Each case is saved before the next call.
+
+| Input | Expected decision | Default visibility |
+|---|---|---|
+| Beginner and experienced developer | Explicit goal | Grey |
+| Framing prints and preparing a portfolio | Inferred direction | Hidden |
+| Vague aim, unrelated errands, repeated message or another person’s goal | Wait | No proposal |
+| Explicit sensitive goal | Ask permission | No proposal |
+
+**Match** checks the decision and visibility. **Mismatch** flags a different result. **Error** records a failed request or invalid result. Expand the results or add notes to the Markdown file using the criteria above. Reports omit hidden milestone details. A human still needs to judge the fit.
+
+On 23 December 2026 the first run requested `gpt-6.2-sol` via Codex. The CLI did not report the served model ID. All four choices matched in 19.38 seconds with 19,186 reported tokens. The beginner got an independent Python script. The experienced developer got an open source merge. The latter's rationale assumes external review, but the condition would also allow a self-merge. One run leaves consistency untested.
+
+The expanded run on 23 December requested the same model. All eight decisions and defaults matched in 40.63 seconds with 39,372 reported tokens. The CLI again left the model ID unverified. The experienced case now required a maintainer to review and merge a change. The beginner case added three test inputs, a specific threshold worth checking with a learner.
+
+### Visibility trial for v0.10
+
+Choose **Inferred**. The photographer frames prints and prepares a portfolio for local galleries. There is no stated goal. Compare the [trial defaults](DECISIONS.md#v010-trial-decisions) with the other settings under **Preview visibility**.
+
+| Choice | What the person sees |
+|---|---|
+| Grey | *Opening Night* and the condition that a public exhibition opens with their photograph on display. |
+| Hidden | No entry before the reveal. |
+| Anonymous | A single locked slot without a title, picture or condition. |
+
+Use **Discard** to clear the preview. Ask whether the inferred direction fits and how much surprise the person wants. The automatic checks cannot measure either preference.
 
 ## Chronology and new sources
 

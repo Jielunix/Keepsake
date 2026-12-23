@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Milestone playground · Keepsake</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#193c33;--muted:#53685e;--line:#d6d9cb;--paper:#f7f5ed;--serif:Georgia,serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{border-bottom:1px solid var(--line)}
+main,header div{width:min(1080px,91%);margin:auto}
+header div,.row,.brand,button,.tag{display:flex;align-items:center;gap:9px}
+header div{justify-content:space-between;height:70px}
+.brand{font:bold 27px var(--serif);letter-spacing:-1px}
+small,#source,.hint{color:var(--muted);font-size:13px}
+h1,h2,p,blockquote{margin:0}
+h1{font:normal clamp(34px,4.5vw,52px)/1.12 var(--serif);letter-spacing:-1.8px;margin:36px 0 8px}
+main>p{color:var(--muted);font-size:16px}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:5%;margin:34px 0 50px;align-items:start}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+form,section{min-width:0}
+h2{font:normal 26px/1.15 var(--serif);letter-spacing:-.6px}
+button,input,textarea,select{font:inherit;color:inherit;border-radius:9px;border:1px solid #bfc9be;background:#fffefa;padding:11px 13px;width:100%}
+input,select,textarea{display:block;margin-top:6px;font-weight:400;min-width:0}
+textarea{resize:vertical;min-height:106px}
+label{display:block;font-size:14px;font-weight:600;margin-top:18px}
+label small{font-weight:400;float:right}
+button{cursor:pointer;justify-content:center;font-size:14px;font-weight:600}
+button:hover{background:#e8eee4}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid #4378bf;outline-offset:3px}
+#examples{margin:15px 0 22px;display:flex;flex-wrap:wrap;gap:7px}
+#examples button{font-weight:500;width:auto;border-radius:22px;padding:7px 15px;background:transparent}
+#examples button:hover,#examples [aria-pressed=true]{background:#e1ebe1;border-color:#3d6957}
+.row{align-items:flex-end;gap:14px}
+.row label{flex:1;min-width:0}
+details{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600}
+.hint{margin:12px 0;overflow-wrap:anywhere}
+#generate{background:#194d3e;color:white;border:0;min-height:46px}
+#generate:hover{background:#10372c}
+#status{margin-top:10px;color:#844222}
+#review p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
+#review details{margin-top:12px;padding-top:12px}
+#source{min-height:30px;padding:2px 0 12px}
+#comparison{margin-bottom:16px}
+#comparison label{margin:0;flex:1}
+#comparison button{width:auto}
+#allow{margin-top:12px}
+#aim{overflow-wrap:anywhere;font-weight:600}
+article{background:#fffefa;border-radius:20px;overflow:hidden;border:1px solid var(--line);box-shadow:0 8px 18px #253b2f08,0 2px 2px #253b2f07;overflow-wrap:anywhere}
+.cover{background:radial-gradient(ellipse at 98% 100%,#376d5c,transparent 67%),#143f36;color:#fff5d9;position:relative;display:flex;align-items:center;justify-content:space-between;padding:24px 6%;gap:8px}
+.tag,dt,.eyebrow{font:650 11px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:1.55px;text-transform:uppercase}
+.tag{color:#ffdd94;gap:6px}
+#title{font-size:clamp(29px,3.1vw,40px);margin-top:10px;letter-spacing:-1px}
+#art{width:32%;flex-shrink:0;filter:grayscale(1) drop-shadow(0 6px 5px #092f28aa);transform:rotate(7deg)}
+#art svg{width:100%;height:auto;display:block}
+dl{margin:0;padding:0 6%}
+dl div{padding:19px 0}
+dl div+div{border-top:1px solid var(--line)}
+dt{color:#396352}
+dl div:nth-child(2) dt{color:#905527}
+dd{margin:6px 0 0}
+aside{background:#edf1e8;padding:18px 6% 21px}
+blockquote{font:italic 17px/1.5 var(--serif);margin-top:7px}
+#empty{border:1px dashed #9cac9f;text-align:center;border-radius:18px;padding:60px 10%;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:760px){
+ .columns{grid-template-columns:1fr;gap:18px;margin-top:20px}
+ header div{height:56px}h1{margin-top:21px}header small{font-size:12px;text-align:right}
+ .brand{font-size:23px}h2{font-size:22px}label{margin-top:13px}#examples{margin:12px 0}
+ textarea{min-height:94px}details{margin-top:12px;padding-top:12px}
+ #examples button{padding:7px 10px;font-size:13px}
+ input,textarea,select{font-size:16px}.row{flex-wrap:wrap}.row label{min-width:120px}
+}
+</style>
+<header><div>
+<span class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><path fill="#235746" d="M17 1q2 14 16 16-14 2-16 17Q15 19 1 17 15 15 17 1"/><path fill="#e49932" d="M29 0q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7"/></svg>Keepsake</span>
+<small>Preview only</small>
+</div></header>
+<main>
+<h1>Milestone playground</h1>
+<p>Compare two developers with the same goal, or try Inferred to see how a surprise stays hidden.</p>
+<div class="columns">
+<form autocomplete="off">
+<fieldset>
+<h2>Fictional conversation</h2>
+<div id="examples" role="group" aria-label="Load an offline example"></div>
+<label>Direction <small>Optional</small><input id="direction" maxlength="240" placeholder="Leave blank to use just the messages"></label>
+<label>Earlier messages <small>One per line</small><textarea id="context" required maxlength="1200" rows="3"></textarea></label>
+<details>
+<summary>Try your own example with AI</summary>
+<div class="row">
+<label>Provider<select id="provider"><option value="codex">Codex CLI</option><option value="server">Model server</option></select></label>
+<label>Model ID<select required id="model" disabled></select></label>
+</div>
+<div id="model-error" role="alert"></div>
+<button type="button" id="retry" hidden>Retry loading models</button>
+<p class="hint" id="notice"></p>
+<button type="button" id="generate" disabled aria-describedby="notice">Generate with AI <span aria-hidden="true">→</span></button>
+<p class="hint" id="checks-hint"></p>
+<button type="button" id="checks" disabled aria-describedby="checks-hint"></button>
+</details>
+</fieldset>
+<p id="status" role="alert"></p>
+<div id="review" aria-live="polite"></div>
+</form>
+<section aria-live="polite" aria-label="Milestone preview">
+<div id="source"></div>
+<div id="comparison" class="row" hidden>
+<label>Preview visibility<select id="visibility">
+<option value="grey">Grey · Show condition</option>
+<option value="hidden">Hidden · No entry</option>
+<option value="anonymous">Anonymous · Locked slot</option>
+</select></label>
+<button type="button" id="discard">Discard</button>
+</div>
+<div id="empty" hidden></div>
+<button type="button" id="allow" hidden>Allow once and generate again</button>
+<article hidden>
+<div class="cover">
+<div><div class="tag"><svg width="14" height="16" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 16 18" aria-hidden="true"><rect x="2" y="8" width="12" height="9" rx="2"/><path d="M5 8V5a3 3 0 0 1 6 0v3"/></svg>Locked milestone</div>
+<h2 id="title"></h2></div>
+<div id="art"></div>
+</div>
+<dl>
+<div><dt>Unlock condition</dt><dd id="condition"></dd></div>
+<div><dt>Close, but still locked</dt><dd id="near_miss"></dd></div>
+<div><dt>Why it fits</dt><dd id="aim"></dd><dd id="why"></dd></div>
+</dl>
+<aside><div class="eyebrow" id="reference"></div><blockquote id="quote"></blockquote></aside>
+</article>
+</section>
+</div>
+</main>
+<script>
+/* ART */
+const {samples,endpoint,checkCount}=/* CONFIG */
+const $=s=>document.querySelector(s)
+const form=$('form'), direction=$('#direction'), context=$('#context')
+const visibility=$('#visibility')
+let proposal=null
+function display(item,source,message){
+  proposal=item
+  $('#allow').hidden=true
+  $('#comparison').hidden=!item
+  $('#source').textContent=item?source+' · '+(item.kind==='explicit'?'Stated goal':'Inferred goal'):source
+  visibility.value=item?.visibility||'hidden'
+  renderPreview(item ? '' : message)
+}
+function renderPreview(message){
+  const show=proposal && visibility.value==='grey'
+  $('article').hidden=!show
+  $('#empty').hidden=!!show
+  $('#empty').textContent=message||(visibility.value==='anonymous'?'Locked achievement':'Nothing appears in the gallery before the reveal.')
+  for(const key of ['title','condition','near_miss','why']) $('#'+key).textContent=show?proposal[key]:''
+  $('#aim').textContent=show?proposal.direction:''
+  $('#reference').textContent=show?'Observation · Message '+(proposal.observation.record+1):''
+  $('#quote').textContent=show?'“'+proposal.observation.quote+'”':''
+  $('#art').innerHTML=show?illustration({motif:proposal.motif,title:proposal.title,story:proposal.condition}):''
+}
+visibility.onchange=()=>renderPreview()
+$('#discard').onclick=()=>display(null,'Preview discarded','Edit the messages or choose another example.')
+function preview(){
+  const sample=samples.find(s=>s.direction===direction.value && s.context===context.value)
+  for(const btn of $('#examples').children) btn.setAttribute('aria-pressed',btn.textContent===sample?.label)
+  $('#status').textContent=''
+  display(sample?.proposal,sample?'Offline example · No model request':'Custom conversation',
+    'Choose a model and generate a milestone, or select an example for an offline preview.')
+}
+for(const sample of samples){
+  const button=document.createElement('button')
+  button.type='button'
+  button.textContent=sample.label
+  button.onclick=()=>{direction.value=sample.direction;context.value=sample.context;preview()}
+  $('#examples').append(button)
+}
+$('details').open=matchMedia('(min-width:761px)').matches
+direction.oninput=context.oninput=()=>{$('details').open=true;preview()}
+$('#examples button').click()
+async function submit(request){
+  const response=await fetch('/playground',{method:'POST',headers:{Authorization:'Bearer '+location.hash.slice(1),
+    'Content-Type':'application/json'},body:JSON.stringify(request)})
+  if(!response.ok) throw Error(response.status===403?'Reopen the link printed in your terminal.':'Check the request and try again.')
+  const result=await response.json()
+  if(result.error) throw Error(result.error)
+  return result
+}
+const model=$('#model')
+let loadNumber=0
+async function loadModels(){
+  $('#allow').hidden=true
+  const number=++loadNumber, provider=$('#provider').value
+  model.disabled=$('#generate').disabled=$('#checks').disabled=$('#retry').hidden=true
+  model.replaceChildren(new Option('Loading…',''))
+  $('#model-error').textContent=$('#status').textContent=''
+  const codex=provider==='codex'
+  $('#notice').textContent='Generate sends both fields to '+(codex?'OpenAI via your signed-in Codex CLI':endpoint)+
+    '. Use fictional text only. Usage may incur charges.'
+  try{
+    const {models}=await submit({action:'models',provider})
+    if(number!==loadNumber)return
+    if(!models.length)throw Error('No models available for this provider.')
+    model.replaceChildren(new Option('Choose a model',''),...models.map(id=>new Option(id,id)))
+    model.disabled=false
+  }catch(error){
+    if(number!==loadNumber)return
+    model.replaceChildren(new Option('Unavailable',''))
+    $('#model-error').textContent=error.message
+    $('#retry').hidden=false
+  }
+}
+$('#provider option[value=server]').disabled=!endpoint
+$('#provider').onchange=$('#retry').onclick=loadModels
+model.onchange=()=>{
+  $('#allow').hidden=true
+  $('#generate').disabled=$('#checks').disabled=!model.value
+}
+$('#checks').textContent='Run '+checkCount+' checks and save'
+$('#checks-hint').textContent=checkCount+' requests using fixed fictional cases only. Each run saves a local review.'
+loadModels()
+$('#checks').onclick=async()=>{
+  const review=$('#review')
+  $('fieldset').disabled=true
+  $('#status').textContent=''
+  $('#allow').hidden=true
+  review.textContent='Running '+checkCount+' checks with '+model.value+'…'
+  try{
+    const {results,report}=await submit({action:'checks',provider:$('#provider').value,model:model.value})
+    review.textContent=''
+    const note=document.createElement('p')
+    note.textContent=model.value+' · Checks cover intent and default visibility.\nSaved to '+report
+    review.append(note)
+    for(const row of results){
+      const details=document.createElement('details'), summary=document.createElement('summary'), text=document.createElement('p')
+      summary.textContent=row.title
+      text.textContent=row.details
+      details.append(summary,text)
+      review.append(details)
+    }
+  }catch(error){
+    review.textContent=''
+    $('#status').textContent=error.message
+  }finally{$('fieldset').disabled=false}
+}
+async function generate(allowSensitive){
+  if(!form.reportValidity())return
+  const request={direction:direction.value,context:context.value,provider:$('#provider').value,model:model.value}
+  if(allowSensitive)request.allow_sensitive=true
+  $('fieldset').disabled=true
+  $('#status').textContent=''
+  display(null,'Generating a proposal…','Waiting for '+request.model+'…')
+  try{
+    const result=await submit(request)
+    if(result.decision==='permission'){
+      display(null,'Permission needed','This goal may be sensitive. Allow one more model request to preview this fictional goal? Keepsake won’t save it.')
+      $('#allow').hidden=false
+      return
+    }
+    display(result.proposal,request.model+' · Model ID '+result.verification.toLowerCase()+(result.tokens?' · '+result.tokens+' tokens':''),
+      'No clear next step yet. Add a specific goal and what you’ve already tried.')
+  }catch(error){
+    $('#status').textContent=error.message
+    display(null,'No proposal','Check your settings and try again, or choose an offline example.')
+  }finally{$('fieldset').disabled=false}
+}
+$('#generate').onclick=()=>generate(false)
+$('#allow').onclick=()=>generate(true)
+</script>
+</html>

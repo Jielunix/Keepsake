@@ -21,9 +21,27 @@ This opens a disposable collection with twelve fictional stories. If the browser
 3. Choose the year beside Settings to open the Star Atlas. Try a star, then use the dated list to jump to the last story. **Share recap** lets you review a PNG of the year.
 4. Open [Journeys](journeys.png) to see a visible goal and a hidden one.
 
-## Upgrading to 0.9.1
+## Try the milestone playground
 
-Already running 0.8.x? Refresh the installed plugin copy using the [Codex](#codex) or [Hermes](#hermes-agent) instructions and reopen the gallery from this checkout. Existing profiles keep their data and permissions.
+```sh
+python3 -m keepsake.playground
+```
+
+Switch between **Beginner** and **Experienced** to compare two people with the same programming goal. **Photography** shows why getting accepted into an exhibition falls short of actually exhibiting a photo. **Inferred** starts with two personal actions and no stated direction. These previews work offline.
+
+Enter fictional messages, one per line, and optionally a direction. Leave out the eventual outcome. Open **Try your own example with AI**, choose a [provider](#choosing-a-discovery-model) and pick a **Model ID**. Codex choices come from the local Codex model cache. Selecting **Model server** requests its list from the sibling `/models` endpoint without sending your messages.
+
+**Generate with AI** sends both fields to that provider for classification and milestone design. Use fictional inputs only. The provider may log them or charge for usage. If the model flags a stated goal as sensitive, Keepsake asks before a second request to design it. Permission applies to that request only.
+
+**Preview visibility** lets you compare grey, hidden and anonymous presentations of the same proposal without another request. Stated goals start grey. Inferred goals start hidden. Use **Discard** to clear a preview, or edit the messages and try again.
+
+**Run 8 checks and save** sends eight fixed fictional cases to the selected model and saves a new [review report](keepsake/docs/EVALUATION.md#automated-milestone-checks) in `reviews/`. It leaves your own text out of the run.
+
+The playground runs separately from your gallery. It reads no chat history and saves no goals or awards. Stop it with Ctrl+C.
+
+## Upgrading to 0.10.0
+
+Already running 0.8.x or 0.9.x? Refresh the installed plugin copy using the [Codex](#codex) or [Hermes](#hermes-agent) instructions and reopen the gallery from this checkout. Existing profiles keep their data and permissions.
 
 The [observation experiment](keepsake/docs/EVALUATION.md#fictional-journal) runs separately from the gallery and background scans. Run `python3 -m unittest -v test_model -k observations` to check corrections and repeat imports offline. The tests use fictional entries and temporary storage. No profile migration is needed.
 
@@ -170,7 +188,7 @@ For example, “I want to learn Java” may create a locked goal. Running your f
 
 For new live and incremental achievements, the event hash sets a 6–24 hour delay. The hooks check only the current message for simple focus, privacy and urgency signals. They skip discovery on those signals and slash commands. A few short English and Chinese closings, such as “Thanks!” or “晚安”, allow a single count-only chat hint if the agent considers the timing appropriate. Other messages stay free of unlock hints. This is a timing heuristic. Use the source switches for reliable control.
 
-The gallery banner and browser tab count ready cards. When the open gallery detects a new arrival, a brief in-app notice appears. **0.9.1 has no native desktop notifications.** Ignoring a notice leaves cards ready. Choose **Reveal next** or press the right arrow in a reveal to open the next ready card. **Done** closes the last one. Ordinary journal paging still follows your filters.
+The gallery banner and browser tab count ready cards. When the open gallery detects a new arrival, a brief in-app notice appears. **0.10.0 has no native desktop notifications.** Ignoring a notice leaves cards ready. Choose **Reveal next** or press the right arrow in a reveal to open the next ready card. **Done** closes the last one. Ordinary journal paging still follows your filters.
 
 Unopened cards stay out of the Cabinet, search results, journal pages, series, replays and exports. After the delay the local gallery response contains the card, so the reveal is a presentation choice, not access control. The visible gallery refreshes on focus, at midnight and about every 30 seconds while sources are enabled or cards are pending. Refreshing the gallery makes no model calls. No background process runs while everything is closed.
 

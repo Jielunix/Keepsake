@@ -1,3 +1,5 @@
 __pycache__/
 .DS_Store
 *.sqlite*
+/reviews/milestones-*.md
+Keepsake_Comprehensive_Learning_Plan.md

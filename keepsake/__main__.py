@@ -47,10 +47,10 @@ class Gallery(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path != "/" or self.headers.get("Host") != self.server.host:
             return self.send_error(404)
-        self.send(page(), "text/html")
+        self.send(self.server.render(), "text/html")
 
     def do_POST(self):
-        if (self.path != "/gallery" or self.headers.get("Host") != self.server.host
+        if (self.path != self.server.route or self.headers.get("Host") != self.server.host
                 or self.headers.get("Origin") != "http://" + self.server.host
                 or self.headers.get("Authorization") != "Bearer " + self.server.token):
             return self.send_error(403)
@@ -61,23 +61,29 @@ class Gallery(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
                 raise ValueError
-            self.send(json.dumps(gallery(data, self.server.agent)), "application/json")
+            self.send(json.dumps(self.server.submit(data)), "application/json")
         except (ValueError, OverflowError):
             self.send_error(400)
 
 
-def run(agent="codex"):
+def serve(name, render, submit):
     with HTTPServer(("127.0.0.1", 0), Gallery) as server:
-        server.agent = agent
+        server.route = "/" + name
+        server.render = render
+        server.submit = submit
         server.host = f"127.0.0.1:{server.server_port}"
         server.token = secrets.token_urlsafe()
         url = f"http://{server.host}/#{server.token}"
-        print(f"Local gallery · press Ctrl+C to close\n{url}", flush=True)
+        print(f"Local {name} · press Ctrl+C to close\n{url}", flush=True)
         webbrowser.open(url)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+
+
+def run(agent="codex"):
+    serve("gallery", page, lambda data: gallery(data, agent))
 
 
 def adopt(agent):

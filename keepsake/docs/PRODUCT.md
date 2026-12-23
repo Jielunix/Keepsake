@@ -25,6 +25,8 @@ The January line explains why this moment belongs in the replay. Use a direct qu
 
 A **grey** achievement tells the person what they could unlock. A **hidden** one keeps the milestone a surprise. Both are locked. Revealing a new goal, adding another mention or reaching the end of a month earns nothing by itself.
 
+The [v0.10 trial](DECISIONS.md#v010-trial-decisions) starts with grey milestones for goals people state and hidden ones for directions supported by repeated personal progress. The playground also compares an anonymous slot. These defaults apply only to fictional previews.
+
 ```mermaid
 flowchart TD
     A[Understand personal context] --> B[Choose a meaningful direction]
