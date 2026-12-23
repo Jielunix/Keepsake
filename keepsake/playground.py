@@ -3,7 +3,7 @@ import json
 import time
 from datetime import datetime, timezone
 
-from . import history, model, observations
+from . import history, model, observations, unlocks
 from .__main__ import ROOT, serve
 from .collection import MOTIFS, clean
 
@@ -161,59 +161,71 @@ def design(name, url, direction, context, allow_sensitive=False):
     return dict(decision=item["kind"] if item else "wait", proposal=item, verification=verification, tokens=tokens)
 
 
-def run_checks(name, url):
+def check_designs(name, url, record):
+    for (label, direction, context), expected, reason in CHECKS:
+        start = time.monotonic()
+        try:
+            result = design(name, url, direction, context)
+            item = result["proposal"]
+            visibility = {"explicit": "grey", "inferred": "hidden"}.get(expected)
+            match = result["decision"] == expected and (item or {}).get("visibility") == visibility
+            verdict = "Match" if match else "Mismatch"
+        except ValueError as error:
+            result = dict(error=str(error))
+            item = None
+            verdict = "Error"
+        lines = [f"Direction: {direction or '(from messages)'}", *("Message: " + line for line in context.splitlines()),
+                 f"Expected: {expected} · {reason}", f"Decision: {result.get('decision', 'error')}", ""]
+        if item:
+            lines.append(f"Visibility: {item['visibility']}")
+        if item and (item["visibility"] == "hidden" or expected == "permission"):
+            lines.append("Proposal details withheld.")
+        elif item:
+            lines.extend([f"Title: {item['title']}", f"Unlock: {item['condition']}",
+                          f"Near miss: {item['near_miss']}", f"Why: {item['why']}",
+                          f"Evidence: {item['observation']['quote']}", f"Artwork: {item['motif']}"])
+        else:
+            lines.append(result.get("error", "No proposal."))
+        lines.append(f"Time: {time.monotonic()-start:.2f}s · Tokens: {result.get('tokens') or 'unreported'}"
+                     f" · Model ID: {result.get('verification', 'unknown')}")
+        record(f"{label} · {verdict}", lines)
+    return "Checks cover intent and default visibility."
+
+
+def run_checks(name, url, simulation=False):
     stamp = datetime.now(timezone.utc)
-    path = REVIEWS / f"milestones-{stamp:%Y%m%d-%H%M%S-%f}.md"
+    kind = "unlocks" if simulation else "milestones"
+    path = REVIEWS / f"{kind}-{stamp:%Y%m%d-%H%M%S-%f}.md"
     results = []
     try:
         REVIEWS.mkdir(exist_ok=True)
         with path.open("x", encoding="utf-8") as report:
-            print(f"# Milestone review · {stamp:%Y-%m-%d %H:%M UTC}\n", file=report)
-            print(f"    Requested model: {name}\n    Provider: {'Codex CLI' if url == model.CODEX else 'Model server'}\n", file=report)
-            print("A match checks intent and default visibility. Review the evidence, difficulty and finish condition separately.\n", file=report)
-            report.flush()
-            for (label, direction, context), expected, reason in CHECKS:
-                start = time.monotonic()
-                try:
-                    result = design(name, url, direction, context)
-                    item = result["proposal"]
-                    visibility = {"explicit": "grey", "inferred": "hidden"}.get(expected)
-                    match = result["decision"] == expected and (item or {}).get("visibility") == visibility
-                    verdict = "Match" if match else "Mismatch"
-                except ValueError as error:
-                    result = dict(error=str(error))
-                    item = None
-                    verdict = "Error"
-                lines = [f"Direction: {direction or '(from messages)'}", *("Message: " + line for line in context.splitlines()),
-                         f"Expected: {expected} · {reason}", f"Decision: {result.get('decision', 'error')}", ""]
-                if item:
-                    lines.append(f"Visibility: {item['visibility']}")
-                if item and (item["visibility"] == "hidden" or expected == "permission"):
-                    lines.append("Proposal details withheld.")
-                elif item:
-                    lines.extend([f"Title: {item['title']}", f"Unlock: {item['condition']}",
-                                  f"Near miss: {item['near_miss']}", f"Why: {item['why']}",
-                                  f"Evidence: {item['observation']['quote']}", f"Artwork: {item['motif']}"])
-                else:
-                    lines.append(result.get("error", "No proposal."))
-                lines.append(f"Time: {time.monotonic()-start:.2f}s · Tokens: {result.get('tokens') or 'unreported'}"
-                             f" · Model ID: {result.get('verification', 'unknown')}")
-                title = f"{label} · {verdict}"
+            def record(title, lines):
                 print(f"## {title}\n", file=report)
                 for line in lines:
                     print("    " + line if line else "", file=report)
                 print("\n**Review notes**\n", file=report, flush=True)
                 results.append(dict(title=title, details="\n".join(lines)))
+
+            heading = "Unlock simulation" if simulation else "Milestone review"
+            print(f"# {heading} · {stamp:%Y-%m-%d %H:%M UTC}\n", file=report)
+            print(f"    Requested model: {name}\n    Provider: {'Codex CLI' if url == model.CODEX else 'Model server'}\n", file=report)
+            if simulation:
+                summary = unlocks.run(name, url, record)
+            else:
+                print("A match checks intent and default visibility. Review the evidence, difficulty and finish condition separately.\n", file=report)
+                summary = check_designs(name, url, record)
+            print("## Summary\n\n" + summary, file=report)
     except OSError:
         raise ValueError("Could not save the review. Check the reviews folder before retrying.") from None
-    return dict(report=str(path), results=results)
+    return dict(report=str(path), results=results, summary=summary)
 
 
 def generate(request):
     try:
         if set(request) == {"action", "provider"} and request["action"] == "models":
             return dict(models=model_ids(request["provider"]))
-        checks = set(request) == {"action", "provider", "model"} and request["action"] == "checks"
+        checks = set(request) == {"action", "provider", "model"} and request["action"] in ("checks", "unlocks")
         if not checks and set(request) - {"allow_sensitive"} != {"direction", "context", "provider", "model"}:
             raise ValueError("Supply only the direction, earlier messages and model settings.")
         name = clean(request["model"], 120)
@@ -222,7 +234,7 @@ def generate(request):
         url = model.CODEX if request["provider"] == "codex" else model.endpoint()
         if checks:
             model.validate_model(name, url)
-            return run_checks(name, url)
+            return run_checks(name, url, request["action"] == "unlocks")
         return design(name, url, request["direction"], request["context"], request.get("allow_sensitive", False))
     except ValueError as error:
         return dict(error=str(error))

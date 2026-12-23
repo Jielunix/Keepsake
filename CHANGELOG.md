@@ -1,5 +1,10 @@
 # Keepsake release log
 
+## 0.11.0 · Unlock simulation
+
+- Run `python3 -m keepsake.playground` and choose **Run unlock simulation** to test [45 fictional messages](keepsake/docs/UNLOCKS.md) against seven existing achievements. Only the fictional journey goes to the selected model.
+- Inspect each decision and a [saved report](keepsake/docs/EVALUATION.md#unlock-simulation) with missed or premature awards, errors, replay checks, elapsed time and token usage. The simulation leaves personal collections and live discovery unchanged.
+
 ## 0.10.0 · Milestone playground
 
 - Run `python3 -m keepsake.playground` to compare four [offline examples](keepsake/docs/EVALUATION.md#evaluating-a-proposed-milestone). Stated goals start grey and inferred goals start hidden. Compare either with an anonymous slot.
@@ -41,16 +46,16 @@
 
 ## 0.6.0 · Interface themes
 
-- Added [Library](library.png) for compact achievement rows and [Scrapbook](scrapbook.png) for dated illustrated stories. Classic keeps the Cabinet, Field Journal and Star Atlas as the default.
+- Added [Library](screenshots/library.png) for compact achievement rows and [Scrapbook](screenshots/scrapbook.png) for dated illustrated stories. Classic keeps the Cabinet, Field Journal and Star Atlas as the default.
 - Preview themes in **Settings → Interface theme**. System, Light and Dark remain independent. Saving a visual change alone leaves discovery permissions and model settings untouched.
-- Added a [versioned JSON format](DESIGN.md#theme-format) for bundled themes with approved layouts, fonts and paired colors. No new runtime dependencies.
+- Added a [versioned JSON format](keepsake/docs/DESIGN.md#theme-format) for bundled themes with approved layouts, fonts and paired colors. No new runtime dependencies.
 - The local database adds a theme ID automatically. Existing appearance settings, stories and exports carry over. See [upgrade instructions for older collections](README.md#upgrading-to-08).
 
 ## 0.5.0 · Cabinet, Field Journal and Star Atlas
 
-- Browse medals in the [Cabinet](preview.png). Search, filter, sort and favorite stories while the selected medal stays on display.
-- Open a [Field Journal](journal.png) page to read, edit, merge or share a story. Page through the current selection or play a linked series.
-- Explore yearly replays in the [Star Atlas](atlas.png). Select a star or jump to any dated entry. Monthly replays and series keep their compact player.
+- Browse medals in the [Cabinet](screenshots/preview.png). Search, filter, sort and favorite stories while the selected medal stays on display.
+- Open a [Field Journal](screenshots/journal.png) page to read, edit, merge or share a story. Page through the current selection or play a linked series.
+- Explore yearly replays in the [Star Atlas](screenshots/atlas.png). Select a star or jump to any dated entry. Monthly replays and series keep their compact player.
 - Added keyboard paging and responsive layouts in System, Light and Dark modes. The reveal animation follows the device’s reduced-motion preference.
 - Only revealed stories appear in journal pages, constellations and share previews. PNGs keep their paper background.
 - No new runtime dependencies, schema changes or agent permissions since 0.4. See [upgrade instructions for older collections](README.md#upgrading-to-08).

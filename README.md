@@ -1,10 +1,16 @@
 # Keepsake
 
-[Release log](CHANGELOG.md) · [Roadmap](keepsake/docs/ROADMAP.md) · [Dark Cabinet](dark.png) · [Field Journal](journal.png) · [Star Atlas](atlas.png) · [Gallery design](DESIGN.md)
+[Release log](CHANGELOG.md) · [Roadmap](keepsake/docs/ROADMAP.md) · [Engineering history](keepsake/docs/versions/README.md) · [Dark Cabinet](screenshots/dark.png) · [Field Journal](screenshots/journal.png) · [Star Atlas](screenshots/atlas.png) · [Gallery design](keepsake/docs/DESIGN.md)
 
 A private achievement collection for Codex and Hermes Agent. Ordinary conversations can turn into illustrated stories, revealed hours later. There’s no achievement catalog, score or streak to maintain.
 
-![Cabinet showing twelve fictional medals and the story behind Above the Clouds](preview.png)
+![Cabinet showing twelve fictional medals and the story behind Above the Clouds](screenshots/preview.png)
+
+## Project layout
+
+- [`keepsake/`](keepsake/) contains the plugin, gallery and playground. Its [documentation](keepsake/docs/README.md) includes the design history and archived notes.
+- [`tests/`](tests/) holds the offline suite. Run `python3 -m unittest` from the project root.
+- [`screenshots/`](screenshots/) contains the gallery previews. The playground saves local evaluation reports in `reviews/`, excluded from Git.
 
 ## Try it in a minute
 
@@ -19,7 +25,7 @@ This opens a disposable collection with twelve fictional stories. If the browser
 1. Choose **Reveal next** to open *Side B, At Last*. In that same window, choose **Reveal next** again to open *Above the Clouds*. The queue now says **All caught up**. Select **Finding my way outdoors** to play its two linked milestones.
 2. Close the journal and select **Adventure** in the Cabinet. Choose a medal and **Read in Field Journal** to page through just those stories.
 3. Choose the year beside Settings to open the Star Atlas. Try a star, then use the dated list to jump to the last story. **Share recap** lets you review a PNG of the year.
-4. Open [Journeys](journeys.png) to see a visible goal and a hidden one.
+4. Open [Journeys](screenshots/journeys.png) to see a visible goal and a hidden one.
 
 ## Try the milestone playground
 
@@ -29,7 +35,7 @@ python3 -m keepsake.playground
 
 Switch between **Beginner** and **Experienced** to compare two people with the same programming goal. **Photography** shows why getting accepted into an exhibition falls short of actually exhibiting a photo. **Inferred** starts with two personal actions and no stated direction. These previews work offline.
 
-Enter fictional messages, one per line, and optionally a direction. Leave out the eventual outcome. Open **Try your own example with AI**, choose a [provider](#choosing-a-discovery-model) and pick a **Model ID**. Codex choices come from the local Codex model cache. Selecting **Model server** requests its list from the sibling `/models` endpoint without sending your messages.
+Enter fictional messages, one per line, and optionally a direction. Leave out the eventual outcome. Open **AI generation and tests**, choose a [provider](#choosing-a-discovery-model) and pick a **Model ID**. Codex choices come from the local Codex model cache. Selecting **Model server** requests its list from the sibling `/models` endpoint without sending your messages.
 
 **Generate with AI** sends both fields to that provider for classification and milestone design. Use fictional inputs only. The provider may log them or charge for usage. If the model flags a stated goal as sensitive, Keepsake asks before a second request to design it. Permission applies to that request only.
 
@@ -37,13 +43,15 @@ Enter fictional messages, one per line, and optionally a direction. Leave out th
 
 **Run 8 checks and save** sends eight fixed fictional cases to the selected model and saves a new [review report](keepsake/docs/EVALUATION.md#automated-milestone-checks) in `reviews/`. It leaves your own text out of the run.
 
-The playground runs separately from your gallery. It reads no chat history and saves no goals or awards. Stop it with Ctrl+C.
+**Run unlock simulation** tests seven existing achievements across [six fictional journeys](keepsake/docs/UNLOCKS.md). It sends up to 45 requests to the selected provider. A run may take several minutes and incur charges. Expand each result or review the saved `reviews/unlocks-*.md` file. To test offline with simulated replies, run `python3 -m unittest -v tests.test_unlocks`.
 
-## Upgrading to 0.10.0
+The playground runs separately from your gallery. The simulation uses disposable in-memory collections. It reads no chat history and keeps only the local review report. Stop it with Ctrl+C.
 
-Already running 0.8.x or 0.9.x? Refresh the installed plugin copy using the [Codex](#codex) or [Hermes](#hermes-agent) instructions and reopen the gallery from this checkout. Existing profiles keep their data and permissions.
+## Upgrading to 0.11.0
 
-The [observation experiment](keepsake/docs/EVALUATION.md#fictional-journal) runs separately from the gallery and background scans. Run `python3 -m unittest -v test_model -k observations` to check corrections and repeat imports offline. The tests use fictional entries and temporary storage. No profile migration is needed.
+Already running 0.8.x through 0.10.x? Refresh the installed plugin copy using the [Codex](#codex) or [Hermes](#hermes-agent) instructions and reopen the gallery from this checkout. Existing profiles keep their data and permissions.
+
+The [observation experiment](keepsake/docs/EVALUATION.md#fictional-journal) runs separately from the gallery and background scans. Run `python3 -m unittest -v tests.test_model -k observations` to check corrections and repeat imports offline. The tests use fictional entries and temporary storage. No profile migration is needed.
 
 ## Upgrading to 0.8
 
@@ -94,23 +102,23 @@ In **Settings → Interface theme**, choose a layout. Set **Appearance** separat
 
 | Interface theme | Collection view | Open a story |
 | --- | --- | --- |
-| [Classic](preview.png) (default) | Cabinet with enamel medals and a featured story | Select a medal and choose **Read in Field Journal** |
-| [Library](library.png) | Steam-style achievement rows with square icons, descriptions and earned dates | Select an achievement row |
-| [Scrapbook](scrapbook.png) | Warm album pages with taped prints and dated personal notes | Select a print |
+| [Classic](screenshots/preview.png) (default) | Cabinet with enamel medals and a featured story | Select a medal and choose **Read in Field Journal** |
+| [Library](screenshots/library.png) | Steam-style achievement rows with square icons, descriptions and earned dates | Select an achievement row |
+| [Scrapbook](screenshots/scrapbook.png) | Warm album pages with taped prints and dated personal notes | Select a print |
 
 All three views share the same stories, favorites, search, filters, journal and replays. **All themes** in the collection filters story categories such as Adventure. It leaves the interface unchanged. PNGs keep their paper palette.
 
 **Cabinet** opens with a tray of medals. Search titles, stories, themes and series, filter by theme, show favorites or change the date order. Choose a medal to display its story. Select it again or choose **Read in Field Journal**. On narrow screens, tapping a medal opens the journal directly.
 
-**[Field Journal](journal.png)** pairs each story with a dated print and its category. **Previous** and **Next** follow the current collection order and filters. Use **Edit**, **Merge** or **Share card** on the page you want. Linked stories also offer **Play series**.
+**[Field Journal](screenshots/journal.png)** pairs each story with a dated print and its category. **Previous** and **Next** follow the current collection order and filters. Use **Edit**, **Merge** or **Share card** on the page you want. Linked stories also offer **Play series**.
 
-**[Star Atlas](atlas.png)** opens from the latest year in the header or any year under **Replays**. The path follows accomplishment dates, with up to six stars in view. Select a star to read its story, use the dated list to jump anywhere in the year, or choose **Next** to continue across groups. **Finish** shows the year in review. **Share recap** starts with the whole revealed year, including stars outside the current view. Monthly replays and series keep their smaller player.
+**[Star Atlas](screenshots/atlas.png)** opens from the latest year in the header or any year under **Replays**. The path follows accomplishment dates, with up to six stars in view. Select a star to read its story, use the dated list to jump anywhere in the year, or choose **Next** to continue across groups. **Finish** shows the year in review. **Share recap** starts with the whole revealed year, including stars outside the current view. Monthly replays and series keep their smaller player.
 
 In a journal or replay, use the left and right arrow keys to move between stories and Escape to close. When the dated list has focus, use its native keyboard controls. The gallery respects reduced motion.
 
 ### Theme configuration
 
-The three built-ins use [versioned JSON files](keepsake/themes). Each selects a layout, a heading font and paired light and dark colors. See the [format and example](DESIGN.md#theme-format) for development. The app currently ships bundled themes only. User imports, sharing, editors and marketplaces are outside this release.
+The three built-ins use [versioned JSON files](keepsake/themes). Each selects a layout, a heading font and paired light and dark colors. See the [format and example](keepsake/docs/DESIGN.md#theme-format) for development. The app currently ships bundled themes only. User imports, sharing, editors and marketplaces are outside this release.
 
 ## Choosing a discovery model
 
@@ -188,7 +196,7 @@ For example, “I want to learn Java” may create a locked goal. Running your f
 
 For new live and incremental achievements, the event hash sets a 6–24 hour delay. The hooks check only the current message for simple focus, privacy and urgency signals. They skip discovery on those signals and slash commands. A few short English and Chinese closings, such as “Thanks!” or “晚安”, allow a single count-only chat hint if the agent considers the timing appropriate. Other messages stay free of unlock hints. This is a timing heuristic. Use the source switches for reliable control.
 
-The gallery banner and browser tab count ready cards. When the open gallery detects a new arrival, a brief in-app notice appears. **0.10.0 has no native desktop notifications.** Ignoring a notice leaves cards ready. Choose **Reveal next** or press the right arrow in a reveal to open the next ready card. **Done** closes the last one. Ordinary journal paging still follows your filters.
+The gallery banner and browser tab count ready cards. When the open gallery detects a new arrival, a brief in-app notice appears. **0.11.0 has no native desktop notifications.** Ignoring a notice leaves cards ready. Choose **Reveal next** or press the right arrow in a reveal to open the next ready card. **Done** closes the last one. Ordinary journal paging still follows your filters.
 
 Unopened cards stay out of the Cabinet, search results, journal pages, series, replays and exports. After the delay the local gallery response contains the card, so the reveal is a presentation choice, not access control. The visible gallery refreshes on focus, at midnight and about every 30 seconds while sources are enabled or cards are pending. Refreshing the gallery makes no model calls. No background process runs while everything is closed.
 
@@ -210,7 +218,7 @@ Unopened cards stay out of the Cabinet, search results, journal pages, series, r
 python3 -m unittest -v
 ```
 
-For browser checks, follow the [gallery walkthrough](DESIGN.md#checking-the-gallery) using the demo. The Python tests use temporary databases and simulated time. They cover source enforcement, upgrades, pending privacy, duplicate matching, merging, progression, year-end rollover, focus and cooldown behavior, reveal acknowledgments, editing, deletion, model routing, failure handling, theme validation and persistence, appearance, locked goals, history permissions, batch retries, changed memory, date preservation and both adapters. To evaluate the host model separately, use a disposable profile and fictional data. Compare a first-person milestone with a plan, a quoted story and a routine task. Check the pending count before and after each. Try disabled sources and a repeated milestone. Review factual accuracy after the unlock. A tool call alone does not establish that the model judged the moment well.
+For browser checks, follow the [gallery walkthrough](keepsake/docs/DESIGN.md#checking-the-gallery) using the demo. The Python tests use temporary databases and simulated time. They cover source enforcement, upgrades, pending privacy, duplicate matching, merging, progression, year-end rollover, focus and cooldown behavior, reveal acknowledgments, editing, deletion, model routing, failure handling, theme validation and persistence, appearance, locked goals, history permissions, batch retries, changed memory, date preservation and both adapters. To evaluate the host model separately, use a disposable profile and fictional data. Compare a first-person milestone with a plan, a quoted story and a routine task. Check the pending count before and after each. Try disabled sources and a repeated milestone. Review factual accuracy after the unlock. A tool call alone does not establish that the model judged the moment well.
 
 For another agent, run `python3 /absolute/path/to/keepsake/bridge.py` as a local MCP stdio server. Wire its pre-turn hook to run the same command with `hook` appended, feeding `{"hook_event_name":"UserPromptSubmit","prompt":"<current message>"}` on stdin. Omit the prompt to disable chat hints and local timing checks. Pass the returned `hookSpecificOutput.additionalContext` to the model for that turn. This bridge identifies as Codex. For other hosts, use a separate `KEEPSAKE_HOME` with retrospective review off so Codex history cannot enter their chats. [collection.py](keepsake/collection.py) contains the schema, discovery guidance and storage rules.
 

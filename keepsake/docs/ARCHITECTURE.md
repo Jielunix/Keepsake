@@ -2,7 +2,7 @@
 
 ## Current stack
 
-The v0.10.0 gallery runs locally with Python 3.10+ and a browser. It needs no third-party Python packages or JavaScript build step.
+The v0.11.0 gallery runs locally with Python 3.10+ and a browser. It needs no third-party Python packages or JavaScript build step.
 
 | Layer | Implementation |
 |---|---|
@@ -12,11 +12,15 @@ The v0.10.0 gallery runs locally with Python 3.10+ and a browser. It needs no th
 | Discovery | The active agent handles live decisions. A [Python worker thread](../scanner.py) handles approved scans via [Codex CLI or a Chat Completions endpoint](../model.py). The chosen provider can receive excerpts. |
 | Tests | Python `unittest` with temporary databases, simulated time and stub model responses. |
 
-The [observation experiment](../observations.py) uses the same model transports with its own prompt. The command prints validated observations without opening SQLite. The [offline tests](EVALUATION.md#fictional-journal) pass those observations to a separate temporary database. Each summary uses the correction if present, leaving the quoted evidence and caption intact.
+The [v0.9 observation experiment](versions/v0.9.md) in [observations.py](../observations.py) uses the same model transports with its own prompt. The command prints validated observations without opening SQLite. The [v0.9.1 storage tests](versions/v0.9.1.md) pass those observations to a separate temporary database. Each summary uses the correction if present, leaving the quoted evidence and caption intact.
 
-The [milestone playground](../playground.py) uses the gallery’s loopback server with a separate request handler. The selected model judges personal intent, progression and sensitivity from fictional messages and an optional direction. The application validates quoted evidence, checks that an inference cites distinct earlier and later messages, and assigns [default visibility](DECISIONS.md#v010-trial-decisions). The model can still misunderstand meaning or sensitivity.
+The [v0.10 milestone playground](versions/v0.10.md) uses the gallery’s loopback server with a separate request handler. The selected model judges personal intent, progression and sensitivity from fictional messages and an optional direction. The application validates quoted evidence, checks that an inference cites distinct earlier and later messages, and assigns [default visibility](DECISIONS.md#v010-trial-decisions). The model can still misunderstand meaning or sensitivity.
 
-The first request sends the supplied text to the selected provider. A permission prompt controls a second request for a sensitive goal. Reviewers can compare visibility locally because the browser receives the fictional proposal. This preview is unsuitable for protecting real hidden achievements. No collection is opened. The following sections describe proposals on the [roadmap](ROADMAP.md).
+The first request sends the supplied text to the selected provider. A permission prompt controls a second request for a sensitive goal. Reviewers can compare visibility locally because the browser receives the fictional proposal. This preview is unsuitable for protecting real hidden achievements. The design preview opens no collection.
+
+The [v0.11 unlock simulation](versions/v0.11.md) creates one in-memory SQLite collection per [fictional journey](../journeys.py). It passes eligible goal IDs and conditions, earlier messages and the current message to the selected provider. The expected outcome stays local. Each accepted completion needs an active goal, a quote from the current message and an eligible event day. The simulation uses the existing collection code for awards, delays, duplicate checks and suppression. It never starts a worker or opens a profile.
+
+For the original gallery, background worker and earlier designs, see [v0.1 through v0.8.2](versions/before-v0.9.md). The [engineering history](versions/README.md) preserves each design and its test results. The following sections describe proposals on the [roadmap](ROADMAP.md).
 
 ## Model and tool experiments
 

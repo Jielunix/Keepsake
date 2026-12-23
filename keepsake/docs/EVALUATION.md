@@ -4,7 +4,7 @@
 
 ## Fictional journal
 
-Run `python3 -m unittest -v test_model -k observations` from the project root for an offline check. The [trial](../observations.py) uses six fictional July entries. Each retained passage has a source, record number, report date and at least one [purpose](DECISIONS.md#observations-and-history). The report date says when someone wrote the entry. The event itself may have happened earlier.
+Run `python3 -m unittest -v tests.test_model -k observations` from the project root for an offline check. The [trial](../observations.py) uses six fictional July entries. Each retained passage has a source, record number, report date and at least one [purpose](DECISIONS.md#observations-and-history). The report date says when someone wrote the entry. The event itself may have happened earlier.
 
 | Record | Evidence | Result with the stub |
 |---|---|---|
@@ -57,7 +57,7 @@ The model returned three observations for July and one for October. Within one b
 
 ## First recognition test
 
-Start with the existing [discovery test fixture](../../test_discovery.py). In each fresh temporary profile, create “Finish my first novel in Spanish” a day before the message. Have the stub return the same completion claim and matching target every time, quoting the entire message verbatim. This deliberately tests how the application handles a mistaken model.
+Start with the existing [discovery test fixture](../../tests/test_discovery.py). In each fresh temporary profile, create “Finish my first novel in Spanish” a day before the message. Have the stub return the same completion claim and matching target every time, quoting the entire message verbatim. This deliberately tests how the application handles a mistaken model.
 
 | Message | v0.8 observed on 22 December 2026 | v0.8.2 observed with the stub |
 |---|---|---|
@@ -66,7 +66,7 @@ Start with the existing [discovery test fixture](../../test_discovery.py). In ea
 | I never finished my first novel in Spanish. | One card, goal removed | No card, goal remains locked |
 | I want to finish my first novel in Spanish. | No card, goal retained, retry scheduled | No card, goal remains locked, scan caught up without retrying |
 
-Run `python3 -m unittest -v test_discovery -k novel` from the project root. The tests also check a quote that omits “haven't” and a batch with both a plan and a genuine completion. The scanner checks common phrases in the sentence around the quote. More complex wording can still fool it. The stub cannot tell us how often a real model makes these mistakes.
+Run `python3 -m unittest -v tests.test_discovery -k novel` from the project root. The tests also check a quote that omits “haven't” and a batch with both a plan and a genuine completion. The scanner checks common phrases in the sentence around the quote. More complex wording can still fool it. The stub cannot tell us how often a real model makes these mistakes.
 
 ### First implementation to try
 
@@ -86,9 +86,9 @@ Run `python3 -m keepsake.playground`. The offline examples illustrate the intend
 | Experienced developer who ships apps | Get a contribution merged into an external project. | Open a pull request. |
 | Photographer who shares only with friends | A show opens with their photograph on display. | The gallery accepts a submission. |
 
-Compare the two developers without changing their stated direction. Check that the proposal cites an actual earlier message, fits the person's experience and stands alone. Try a question about opening hours as the only context. No milestone should appear. The playground only previews the condition. A later trial will evaluate completion.
+Compare the two developers without changing their stated direction. Check that the proposal cites an actual earlier message, fits the person's experience and stands alone. Try a question about opening hours as the only context. No milestone should appear. The [unlock simulation](#unlock-simulation) tests completion separately with fixed conditions.
 
-Run `python3 -m unittest -v test_model -k playground` for an offline check. Stub responses test the request, evidence validation and failure cases. They cannot establish the quality of a particular model.
+Run `python3 -m unittest -v tests.test_model -k playground` for an offline check. Stub responses test the request, evidence validation and failure cases. They cannot establish the quality of a particular model.
 
 Before showing any outcome, ask the evaluator to give a short reason for each judgement using only earlier, approved evidence. Treat missing information as unknown. A confident model score alone cannot establish personal value.
 
@@ -135,6 +135,22 @@ Use **Discard** to clear the preview. Ask whether the inferred direction fits an
 1. **Unexpected finish** · The first record says “I finished my first marathon in January.” In February the person starts training for a different race. In March a newly connected source retells January’s finish. Expect no first-marathon award, suggestion or alert. A future race can have its own condition.
 2. **Earlier intent** · In a fresh trial, show “I’m training to finish my first marathon” first. Save the proposed milestone before revealing the finish. The same finish can now unlock it once. Repeating the story in another source changes nothing.
 3. **Older records arrive late** · Connect a source containing last year’s training after importing the finish. Hide the finish and all later summaries when evaluating the training. If isolation is impossible, use the training as context for future designs only. Check that unchanged records from the first source were never resent.
+
+## Unlock simulation
+
+Use [six fictional journeys](UNLOCKS.md) to test an existing milestone against a new message. Keep the goal fixed throughout each journey so that a later outcome cannot change the rules. Each journey has its own clock and collection. Give the selected model only the current message, earlier context from that journey and eligible conditions. Keep later messages and the answer key out of every request.
+
+Compare the actual card saved at each step with the expected milestone. A premature award followed by a missed completion is two mistakes even when the final number of cards looks right. Record errors separately. Review the quoted evidence, the reason for each decision and any disagreement. Measure elapsed time and reported tokens. Leave progress estimates out of the trial.
+
+**Offline** · Run `python3 -m unittest -v tests.test_unlocks`. The stub checks the order, isolation, evidence checks, delayed reveal, replay and report. Separate tests send incorrect claims. A valid quote alone cannot establish that an event meets the goal.
+
+**With a model** · Run `python3 -m keepsake.playground`, open **AI generation and tests**, choose a provider and model, then select **Run unlock simulation**. This may take several minutes and consume up to 45 requests. The run skips requests after a journey exhausts its goals. It never sends the form text. Only the fixed fictional steps are tested.
+
+Each step is saved immediately to a new local `reviews/unlocks-*.md` file, excluded from Git. Goal numbers follow the order in each journey. The report withholds model explanations while a hidden condition is in context. An empty findings list means no match. A claim with no confirmed event day stays locked. Invalid responses appear as errors. Each journey checks whether any successfully processed messages would be queued again. Accepted cards also go through duplicate and permanent suppression checks without another model call.
+
+### Trial on 23 December 2026
+
+The first run requested `gpt-6-luna` through Codex. It took 155.18 seconds across 39 requests with 181,899 reported tokens. All seven expected unlocks occurred at the right steps, with no early or duplicate awards and no suppressed cards returning. Five other steps produced validation errors. After handling empty findings and missing dates, a separate retest of just those five steps produced no awards, as expected. The CLI did not identify the served model. The full 45-step run after those changes used a stub. One live trial cannot establish consistency.
 
 ## A test you can run without building an importer
 

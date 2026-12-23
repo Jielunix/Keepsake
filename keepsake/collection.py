@@ -77,11 +77,13 @@ def collection_path(agent):
 
 
 @contextmanager
-def database(agent="codex"):
-    home = collection_path(agent).parent
-    home.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    home.mkdir(mode=0o700, exist_ok=True)
-    db = sqlite3.connect(home / "collection.sqlite3", timeout=3)
+def database(agent="codex", *, memory=False):
+    path = ":memory:"
+    if not memory:
+        path = collection_path(agent)
+        path.parent.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path.parent.mkdir(mode=0o700, exist_ok=True)
+    db = sqlite3.connect(path, timeout=3)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     try:

@@ -80,7 +80,7 @@ blockquote{font:italic 17px/1.5 var(--serif);margin-top:7px}
 </div></header>
 <main>
 <h1>Milestone playground</h1>
-<p>Compare two developers with the same goal, or try Inferred to see how a surprise stays hidden.</p>
+<p>Preview a locked achievement or test when it unlocks across six fictional journeys.</p>
 <div class="columns">
 <form autocomplete="off">
 <fieldset>
@@ -89,7 +89,7 @@ blockquote{font:italic 17px/1.5 var(--serif);margin-top:7px}
 <label>Direction <small>Optional</small><input id="direction" maxlength="240" placeholder="Leave blank to use just the messages"></label>
 <label>Earlier messages <small>One per line</small><textarea id="context" required maxlength="1200" rows="3"></textarea></label>
 <details>
-<summary>Try your own example with AI</summary>
+<summary>AI generation and tests</summary>
 <div class="row">
 <label>Provider<select id="provider"><option value="codex">Codex CLI</option><option value="server">Model server</option></select></label>
 <label>Model ID<select required id="model" disabled></select></label>
@@ -100,6 +100,8 @@ blockquote{font:italic 17px/1.5 var(--serif);margin-top:7px}
 <button type="button" id="generate" disabled aria-describedby="notice">Generate with AI <span aria-hidden="true">→</span></button>
 <p class="hint" id="checks-hint"></p>
 <button type="button" id="checks" disabled aria-describedby="checks-hint"></button>
+<p class="hint" id="unlocks-hint">Check 7 milestones in 45 fictional messages. Up to 45 requests may take several minutes and use your allowance. Saves a local report.</p>
+<button type="button" id="unlocks" disabled aria-describedby="unlocks-hint">Run unlock simulation</button>
 </details>
 </fieldset>
 <p id="status" role="alert"></p>
@@ -191,7 +193,7 @@ let loadNumber=0
 async function loadModels(){
   $('#allow').hidden=true
   const number=++loadNumber, provider=$('#provider').value
-  model.disabled=$('#generate').disabled=$('#checks').disabled=$('#retry').hidden=true
+  model.disabled=$('#generate').disabled=$('#checks').disabled=$('#unlocks').disabled=$('#retry').hidden=true
   model.replaceChildren(new Option('Loading…',''))
   $('#model-error').textContent=$('#status').textContent=''
   const codex=provider==='codex'
@@ -214,22 +216,24 @@ $('#provider option[value=server]').disabled=!endpoint
 $('#provider').onchange=$('#retry').onclick=loadModels
 model.onchange=()=>{
   $('#allow').hidden=true
-  $('#generate').disabled=$('#checks').disabled=!model.value
+  $('#generate').disabled=$('#checks').disabled=$('#unlocks').disabled=!model.value
 }
 $('#checks').textContent='Run '+checkCount+' checks and save'
 $('#checks-hint').textContent=checkCount+' requests using fixed fictional cases only. Each run saves a local review.'
 loadModels()
-$('#checks').onclick=async()=>{
+$('#checks').onclick=$('#unlocks').onclick=async event=>{
+  const action=event.currentTarget.id
   const review=$('#review')
   $('fieldset').disabled=true
   $('#status').textContent=''
   $('#allow').hidden=true
-  review.textContent='Running '+checkCount+' checks with '+model.value+'…'
+  review.textContent=action==='unlocks'?'Testing 45 messages with '+model.value+'… Saving each step in the reviews folder.':
+    'Running '+checkCount+' checks with '+model.value+'…'
   try{
-    const {results,report}=await submit({action:'checks',provider:$('#provider').value,model:model.value})
+    const {results,report,summary:overview}=await submit({action,provider:$('#provider').value,model:model.value})
     review.textContent=''
     const note=document.createElement('p')
-    note.textContent=model.value+' · Checks cover intent and default visibility.\nSaved to '+report
+    note.textContent=model.value+' · '+overview+'\nSaved to '+report
     review.append(note)
     for(const row of results){
       const details=document.createElement('details'), summary=document.createElement('summary'), text=document.createElement('p')

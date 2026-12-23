@@ -1,10 +1,10 @@
 # Keepsake roadmap
 
-[v0.10.0](../../CHANGELOG.md) is the current local prototype. Later releases are proposed. Use this page as the task list. The [decision log](DECISIONS.md) explains the choices.
+[v0.11.0](../../CHANGELOG.md) is the current local prototype. Later releases are proposed. Use this page as the task list. The [decision log](DECISIONS.md) explains the choices.
 
 ## Next up
 
-**v0.11 — Evaluate existing milestones.** Use the [photography exercise](EVALUATION.md#a-test-you-can-run-without-building-an-importer) to check that each qualifying event unlocks once.
+**v0.11.1 — Refactor recognition.** Compare the [six journeys](UNLOCKS.md) before and after the refactor with the same model. Preserve outcomes and suppression while measuring latency and reported tokens.
 
 ## Small releases
 
@@ -12,7 +12,6 @@ Each row is a proposal with one main outcome. A refactor can ship on its own whe
 
 | Version | Focus | How we know it works |
 |---|---|---|
-| v0.11 | Evaluate existing milestones. | Run the [photography exercise](EVALUATION.md). Plans, cancellations and retellings earn nothing. Each qualifying event unlocks once. |
 | v0.11.1 | Refactor recognition. | Run the same cases with the same model. Preserve decisions, corrections and suppression. Compare latency and reported tokens before and after. |
 | v0.12 | Move live evaluation into the existing background worker. | Initial, incremental and full reviews use one configured model. Slow or failed discovery leaves chat responsive. Revocation discards late results. [R04, R14–R15](REQUIREMENTS.md) |
 | v0.13 | Add historical recognition in time order. | Earlier evidence can support a later accomplishment. Use “Before joining Keepsake” when only that timing is known. No invented path or date. [R09, R21](REQUIREMENTS.md) |
@@ -37,13 +36,19 @@ Use the [provisional defaults](DECISIONS.md#questions-that-change-the-design) un
 - [ ] **v0.17** · Test deletion versus suppression and one event linked to two directions. Check the person's expectations after a rescan. Q05, Q07.
 - [ ] **v0.18** · Test reveal delays and quiet hours. Q04.
 
+## v0.11 · Evaluate existing milestones
+
+- [x] Documented [45 messages and seven expected unlocks](UNLOCKS.md) across six journeys. Tested each journey in a separate in-memory collection.
+- [x] Added **Run unlock simulation** and automatic local review reports. Verified the [live trial and targeted retest](EVALUATION.md#unlock-simulation).
+- [x] Checked chronology, hidden reveals, unchanged reimports, duplicate awards and permanent suppression offline. Live discovery remains unchanged.
+
 ## v0.10 · Design a milestone from one direction
 
 - [x] Built the [playground](EVALUATION.md#evaluating-a-proposed-milestone) and compared offline examples for two developers with the same goal. Verified the proposal and supporting quote with a stub model. [R05, R18](REQUIREMENTS.md)
 - [x] Ran the [four automatic checks](EVALUATION.md#automated-milestone-checks) and reviewed the first proposals. All four decisions matched. The experienced developer’s condition left self-merges ambiguous.
 - [x] Recorded the [Q01 and Q03 trial defaults](DECISIONS.md#v010-trial-decisions). Added the [inferred photography comparison](EVALUATION.md#visibility-trial-for-v010), one-time permission and discard. All eight expanded decisions and visibility checks matched. [R22](REQUIREMENTS.md)
 
-Revisit inference and surprise after people try these defaults. Completion and duplicate unlock checks belong to v0.11.
+Revisit inference and surprise after people try these defaults.
 
 ## v0.9.1 · Refactor extraction and storage
 

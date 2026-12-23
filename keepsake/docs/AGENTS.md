@@ -1,6 +1,19 @@
 # Agent guidance
 
-This is proposed guidance for a future Keepsake development session. The documentation pack itself contains no executable plugin.
+## Version workflow
+
+1. **Discuss the problem.** Identify the user outcome, the current behaviour and the evidence that would demonstrate an improvement.
+2. **Write the proposed design before implementation.** Start or update `keepsake/docs/versions/vX.Y[.Z].md` and link it from the [version index](versions/README.md). Mark the proposal **Proposed**. Include the previous design, rationale, alternatives considered, a diagram when helpful and the planned checks.
+3. **Implement.** Keep the change within the agreed scope. If the design changes, retain the proposal and explain what changed underneath it.
+4. **Run automated evaluations.** For a refactor, compare the same cases before and after. Record versions, commands, failures and retests. Distinguish offline checks from model trials and identify any unverified model.
+5. **Document the actual implementation and findings in the same brief.** Mark what was **Implemented** and what was **Verified**. Show the actual flow, key files, a worked example, results, limitations and the next question. Label retrospective reasoning explicitly.
+6. **Commit the version** with its brief, tests and documentation when authorised. Otherwise leave the changes ready for review and state what remains uncommitted.
+
+### Keep the history readable
+
+Keep the current behaviour and important decisions in the main docs with a version label and a link to the relevant brief. Put the detailed design, experiments and lessons in the brief. Link to existing requirements and evaluation procedures instead of copying them.
+
+Give each refactor its own version. Link back to the earlier brief, compare the old and new designs side by side, and explain which behaviour must survive. Preserve the earlier diagram, results and limitations. Add dated corrections when necessary. Never rewrite an old proposal as if it had shipped.
 
 ## Before changing anything
 

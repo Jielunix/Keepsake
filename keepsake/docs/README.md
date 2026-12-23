@@ -1,6 +1,6 @@
 # Start here
 
-**Keepsake · Prototype guide · 22 December 2026**
+**Keepsake · Prototype guide · 23 December 2026**
 
 Keepsake turns meaningful moments from conversations into a private collection. The [milestone playground](../../README.md#try-the-milestone-playground) previews a future achievement for a stated or inferred direction. It runs separately from the gallery and live discovery.
 
@@ -10,15 +10,22 @@ Keepsake turns meaningful moments from conversations into a private collection. 
 
 | I want to… | Open |
 |---|---|
+| Browse the gallery layouts and theme format | [Gallery design](DESIGN.md) |
 | Understand what deserves a card | [Product](PRODUCT.md) |
-| See what comes after v0.8 and how to test each release | [Roadmap](ROADMAP.md) |
+| Trace how and why the design changed from v0.1 to v0.11 | [Versioned engineering briefs](versions/README.md) |
+| See the next release and how to test it | [Roadmap](ROADMAP.md) |
 | Check what was decided or still needs a choice | [Decisions](DECISIONS.md) |
 | Specify an observable behaviour | [Requirements](REQUIREMENTS.md) |
 | Understand how discovery and delivery fit together | [Architecture](ARCHITECTURE.md) |
+| Test when seven achievements unlock | [Six fictional journeys](UNLOCKS.md) and [the simulation](EVALUATION.md#unlock-simulation) |
 | Try the idea with fictional evidence | [Evaluation](EVALUATION.md) |
 | Give a coding agent a bounded task | [Agent guidance](AGENTS.md) |
 
-## Try v0.10.0
+## Historical material
+
+The [original requirements](archive/v0.7-requirements.md), [v0.7 code review](archive/v0.7-code-review.md), [user feedback](archive/user-feedback.md) and [first notebook draft](archive/engineering-notebook-draft.md) preserve the context behind earlier decisions. Use the [version index](versions/README.md) to follow what changed.
+
+## Try v0.11.0
 
 Run commands from the project root with Python 3.10 or later, SQLite and a modern browser.
 
