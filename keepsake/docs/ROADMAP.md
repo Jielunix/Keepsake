@@ -4,7 +4,54 @@
 
 ## Next up
 
-**[v0.11.1 · Recognition](versions/v0.11.1.md)** passed the offline comparison and all 45 steps in the live simulation. A controlled comparison still needs an authorised live run of the corrected v0.11.0 baseline at `1b3a950`. The original run preceded the validation fixes.
+**[v0.12 · Daily conversation review](versions/v0.12.md)** ends with saved observations. **[v0.13 · Standalone Keepsake](ARCHITECTURE.md#standalone-keepsake)** moves the review into the app so it can run while Codex and Hermes are closed. Historical recognition, monthly memories and ChatGPT export previews shift to v0.14, v0.15 and v0.16 respectively.
+
+## How the pieces fit together
+
+This is the **target design**. The gallery already works. We tested observation storage, milestone design and recognition separately in [v0.9 through v0.11.1](versions/README.md). Connecting them is still ahead of us.
+
+```mermaid
+flowchart TD
+    Chats["Approved Codex or Hermes chats"] --> Daily["v0.12 · Review changed chats daily"]
+    Export["v0.16 · Preview selected ChatGPT export"] -->|Approved excerpts| History["v0.14 · Review history in time order"]
+    Daily --> Extract["v0.9 · Extract observations"]
+    History --> Extract
+    Extract --> Store["v0.9.1 · Store observations and corrections"]
+    Store --> Context["Understand the person's goals and experience"]
+    Context --> Design["v0.10 · Design future milestones"]
+    Context --> Check["v0.11–v0.11.1 · Check earlier milestones"]
+    Design --> Locked["Locked milestones"]
+    Locked -->|Later evidence| Check
+    Check -->|Confirmed once| Gallery["v0.1–v0.8.2 · Collection and gallery"]
+    Gallery -->|When due| Alert["v0.18 · Desktop alert"]
+    Store --> Memories["v0.15 · Editable monthly memories"]
+    Gallery -->|Revealed cards| Year["v1.0 · Year in review"]
+    Memories --> Year
+```
+
+Follow one example through the chart. Yesterday’s conversation helps Keepsake design a reading milestone. Today’s confirmation can unlock it. A holiday can go straight into monthly memories without earning a card.
+
+## Where the review runs
+
+The major change proposed for [v0.13](ARCHITECTURE.md#standalone-keepsake) is **who runs the review**. Today the worker stops when its host closes. A running standalone app could finish reviewing an approved snapshot even with both hosts closed.
+
+```mermaid
+flowchart TD
+    subgraph Today["v0.11.1 · Current"]
+        Chat["Active assistant judges live messages"] --> Local["Collection for that host profile"]
+        Worker["Worker inside Codex or Hermes reviews approved history"] --> Local
+    end
+    subgraph Daily["v0.12 · Proposed"]
+        Thread["Approved conversation"] --> Plugin["Plugin worker runs the daily review"]
+        Plugin --> Review["Save observations only"]
+    end
+    subgraph App["v0.13–v0.17 · Proposed"]
+        Source["Approved saved conversation"] -->|Direct read-only access| Standalone["v0.13 · Keepsake runs its own worker"]
+        Standalone --> Profile["v0.17 · Merge repeated events across approved sources"]
+    end
+```
+
+In v0.12 the host still needs to be running, even though the active assistant has no part in deciding achievements. In v0.17, two approved sources could describe the same event without creating a second card.
 
 ## Small releases
 
@@ -12,11 +59,11 @@ Each row is a proposal with one main outcome. A refactor can ship on its own whe
 
 | Version | Focus | How we know it works |
 |---|---|---|
-| v0.12 | Move live evaluation into the existing background worker. | Initial, incremental and full reviews use one configured model. Slow or failed discovery leaves chat responsive. Revocation discards late results. [R04, R14–R15](REQUIREMENTS.md) |
-| v0.13 | Add historical recognition in time order. | Earlier evidence can support a later accomplishment. Use “Before joining Keepsake” when only that timing is known. No invented path or date. [R09, R21](REQUIREMENTS.md) |
-| v0.14 | Add optional, editable monthly memories. | A holiday appears in a replay with zero medals. Corrections survive refresh. A quiet month can stay empty. [R19](REQUIREMENTS.md) |
-| v0.15 | Preview selected ChatGPT export excerpts locally. | Confirm exactly what leaves the device. Reimporting the same file makes no new discovery calls. [R02, R14](REQUIREMENTS.md) |
-| v0.16 | Run [standalone Keepsake](ARCHITECTURE.md#standalone-keepsake). | With both agent hosts closed, use the local app to process an approved snapshot and reveal a card. [R16](REQUIREMENTS.md) |
+| v0.12 | Review new or changed approved conversations once a day. | Use both speakers’ turns for context. Save observations without creating goals or cards. Initial, incremental and full reviews use one configured model. Chat stays responsive. Revocation discards late results. [R04, R14–R15](REQUIREMENTS.md) |
+| v0.13 | Run [standalone Keepsake](ARCHITECTURE.md#standalone-keepsake). | With both agent hosts closed, use the local app to review an approved snapshot and save an observation once. [R16](REQUIREMENTS.md) |
+| v0.14 | Add historical recognition in time order. | Earlier evidence can support a later accomplishment. Use “Before joining Keepsake” when only that timing is known. No invented path or date. [R09, R21](REQUIREMENTS.md) |
+| v0.15 | Add optional, editable monthly memories. | A holiday appears in a replay with zero medals. Corrections survive refresh. A quiet month can stay empty. [R19](REQUIREMENTS.md) |
+| v0.16 | Preview selected ChatGPT export excerpts locally. | Confirm exactly what leaves the device. Reimporting the same file makes no new discovery calls. [R02, R14](REQUIREMENTS.md) |
 | v0.17 | Connect multiple sources in one profile. | Pause sources independently. Review new sources once. Merge retellings while preserving edits, suppression and isolation between profiles. [R10, R17](REQUIREMENTS.md) |
 | v0.18 | Add native desktop alerts. | One neutral alert per delivery. Denying or ignoring it leaves the card available in the gallery. [R11](REQUIREMENTS.md) |
 | v1.0 | Verify the full year in review. | Revisit memories and revealed events once in the right periods. Preview sharing without private evidence, hidden conditions or unrevealed stories. [R13](REQUIREMENTS.md) |
@@ -31,7 +78,7 @@ Each row is a proposal with one main outcome. A refactor can ship on its own whe
 
 Use the [provisional defaults](DECISIONS.md#questions-that-change-the-design) until the relevant trial.
 
-- [ ] **v0.15** · Compare a summary and selected conversations for the same month. Decide whether extra coverage warrants an export. Q06.
+- [ ] **v0.16** · Compare a summary and selected conversations for the same month. Decide whether extra coverage warrants an export. Q06.
 - [ ] **v0.17** · Test deletion versus suppression and one event linked to two directions. Check the person's expectations after a rescan. Q05, Q07.
 - [ ] **v0.18** · Test reveal delays and quiet hours. Q04.
 
@@ -39,7 +86,7 @@ Use the [provisional defaults](DECISIONS.md#questions-that-change-the-design) un
 
 - [x] Compared the [same six journeys offline](versions/v0.11.1.md). All 39 requests and 45 decisions matched. Checked corrections, edits, hidden reveals and suppression.
 - [x] Checked the [24 December live run](EVALUATION.md#trial-on-24-december-2026) against all six journeys. The CLI did not verify the requested model identity.
-- [ ] Compare the corrected v0.11.0 baseline with v0.11.1 using the same provider and requested model.
+- [ ] Compare the corrected v0.11.0 baseline at `1b3a950` with v0.11.1 using the same provider and requested model. The original run preceded the validation fixes. A new live run requires authorisation.
 
 ## v0.11 · Evaluate existing milestones
 

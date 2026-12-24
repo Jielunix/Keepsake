@@ -39,7 +39,7 @@ These are acceptance checks for the target prototype. No row claims a passing te
 
 | ID | Given and when | Then | Basis |
 |---|---|---|---|
-| R14 | The same approved snapshot is imported twice, then an old thread gains a new message | The ordinary repeat makes no discovery calls for unchanged records. Review the new evidence with enough context to interpret it. A requested full rescan may revisit old evidence while preserving prior achievements and suppression. | D04, D06 |
+| R14 | The same approved snapshot is imported twice, then an old thread gains a new message | The ordinary repeat makes no discovery calls for unchanged records. The next daily review considers new or changed conversations with enough earlier context to interpret them, even if still open. A requested full rescan may revisit old evidence while preserving prior achievements and suppression. | D04, D06, D15 |
 | R15 | The configured model is slow, unavailable or fails | The chat never waits for discovery. No silent fallback to the chat model. Keep work retryable, and show model, progress and reported usage. Mark unavailable counts as unknown. | D05, F08–09 |
 | R16 | The user checks which sources can be scanned or closes the host | Show separately what supports historical imports, ongoing capture and work while closed. Make no promise of always-on discovery without a running worker. | F10–11 |
 | R17 | A second source is approved after the first has caught up | Review the new source once in chronological order. Do not resend unchanged records from the first. A retelling across sources earns nothing extra. Subsequent reviews of both sources process changes only. | D04, D09 |

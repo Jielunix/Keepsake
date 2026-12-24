@@ -30,7 +30,20 @@ Run the same [fictional cases](EVALUATION.md#first-recognition-test) when changi
 
 ## Standalone Keepsake
 
-In the standalone proposal, a local app owns the worker and collection. Each input is optional. An export is a snapshot. A possible ChatGPT plugin would supply only context explicitly shared with it. Its capabilities still need verification.
+**Chosen for v0.13 · [Option A](DECISIONS.md#conversation-review).** The local app runs the worker and reads approved saved conversations directly. Compatible sources need no plugin to forward messages. **Proposed first test** · With Codex and Hermes closed, let the running app read an approved fictional snapshot and save an observation. Give only the app responsibility for scheduling that review.
+
+Check that each read-only source reader can identify speakers, order, access restrictions and edits. Source formats can change. If necessary data is available only inside the host, explain the limitation. A plugin for that source would require a separate decision.
+
+```mermaid
+flowchart LR
+    Source["Approved saved conversation"] --> Reader["Read-only reader in Keepsake"]
+    Reader --> Worker["App runs the daily review"]
+    Worker --> Obs["Local observations"]
+```
+
+### Earlier proposal with source plugins
+
+The earlier design below showed plugins as inputs. Each input is optional. An export is a snapshot. A possible ChatGPT plugin would supply only context explicitly shared with it. Its capabilities still need verification.
 
 ```mermaid
 flowchart TD
@@ -49,6 +62,8 @@ flowchart TD
 ```
 
 ## Evidence and decisions
+
+For ongoing conversations, the [v0.12 proposal](versions/v0.12.md) schedules one daily review of new or changed approved conversations. The first trial would use the full approved thread for context, keeping user and assistant turns distinct. Only new or edited messages supply fresh evidence. An export is already a snapshot.
 
 ```mermaid
 flowchart TD

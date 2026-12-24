@@ -43,6 +43,17 @@ See the [achievement flow](PRODUCT.md#direction-first), [source diagram](ARCHITE
 | D12 | Keep an approved observation only if it helps understand a direction, evaluate a milestone, remember a meaningful experience or understand a life change. | Reuse relevant observations across features. A memory alone is a valid reason to keep one. Check [R20](REQUIREMENTS.md). |
 | D13 | Show “Before joining Keepsake” when the timing is known only relative to joining. | Avoid inventing a calendar date. The label supplies timing only. D08 still governs eligibility. Check [R21](REQUIREMENTS.md). |
 
+## Conversation review
+
+24 December 2026 · Confirmed product intent. D15 updates the timing in D14. The exact hour remains open.
+
+| ID | Decision | Reason and check |
+|---|---|---|
+| D14 | Let Keepsake review an approved conversation after it goes quiet. Read both speakers in order. The active assistant has no role in deciding achievements. | The meaning of “Yes, just now!” depends on the question. Test the same reply after two different questions under [R14–R15](REQUIREMENTS.md). |
+| D15 | Review new or changed approved conversations once a day, even if they remain open. | Avoid guessing when a chat ends. Test a reply that arrives after today's review and a day with no changes under [R14](REQUIREMENTS.md). |
+| D16 | The [v0.12 review](versions/v0.12.md) stops after saving observations. Bring the standalone app forward to v0.13. | Test understanding separately from awards. Then verify that the app can review an approved snapshot while both hosts are closed under [R16](REQUIREMENTS.md). |
+| D17 | Choose Option A for [standalone Keepsake](ARCHITECTURE.md#standalone-keepsake). The app reads approved local conversation history directly, with read-only access. | Compatible sources need no plugin to forward messages. Check each source’s permissions and available history before promising support. |
+
 ## v0.10 trial decisions
 
 23 December 2026 · We will test these defaults in the fictional playground and refine them from examples. They settle Q01 and Q03 for this trial. They do not grant access to a profile or enable live tracking.
