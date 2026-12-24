@@ -2,12 +2,15 @@
 
 ## Version workflow
 
-1. **Discuss the problem.** Identify the user outcome, the current behaviour and the evidence that would demonstrate an improvement.
-2. **Write the proposed design before implementation.** Start or update `keepsake/docs/versions/vX.Y[.Z].md` and link it from the [version index](versions/README.md). Mark the proposal **Proposed**. Include the previous design, rationale, alternatives considered, a diagram when helpful and the planned checks.
-3. **Implement.** Keep the change within the agreed scope. If the design changes, retain the proposal and explain what changed underneath it.
-4. **Run automated evaluations.** For a refactor, compare the same cases before and after. Record versions, commands, failures and retests. Distinguish offline checks from model trials and identify any unverified model.
-5. **Document the actual implementation and findings in the same brief.** Mark what was **Implemented** and what was **Verified**. Show the actual flow, key files, a worked example, results, limitations and the next question. Label retrospective reasoning explicitly.
-6. **Commit the version** with its brief, tests and documentation when authorised. Otherwise leave the changes ready for review and state what remains uncommitted.
+1. **Draft the brief.** Start or update `keepsake/docs/versions/vX.Y[.Z].md` and link it from the [version index](versions/README.md). Mark it **Proposed**. Write slightly above the learner’s current level. Start with a familiar example, then explain the current design, the proposed change, why it helps, the alternatives and how to test it.
+2. **Walk through it together in chat.** Link to one section at a time. Follow the example through the system, explain unfamiliar terms and show code or a diagram when helpful. Recommend an approach and explain what it costs. Leave room for questions before moving on. The learner can participate without proposing a solution.
+3. **Revise the same brief before coding.** Keep the original proposal visible. Record decisions, reasons, useful clarifications, open questions and any changes to the planned checks. Skip the chat transcript. When resuming, start from the brief’s next open question.
+4. **Implement.** Keep the change within the agreed scope. Mark what was **Implemented** in the brief. Show the actual flow, key files and a worked example. Explain departures from the proposal underneath it.
+5. **Evaluate and record what happened.** Compare predictions with results in the same brief. For a refactor, run the same cases before and after. Mark specific checks **Verified**. Record versions, commands, failures, retests, limitations and the next question. Separate offline checks from model trials, flag unverified models and label retrospective reasoning.
+
+**Optional deeper study.** Use the local study plan at `notes/Keepsake_Comprehensive_Learning_Plan.md` only for topics worth exploring beyond this release. Reuse an existing exercise or suggest one specific chapter, article or lecture and why it helps. Keep everyday explanations in chat and personal notes out of Git.
+
+**Commit the version** with its brief, tests and documentation when authorised. Otherwise leave the changes ready for review and state what remains uncommitted.
 
 ### Keep the history readable
 

@@ -21,6 +21,6 @@ For a historical implementation, use the commit in the brief, for example `git s
 
 ## Adding a version
 
-Follow the [version workflow](../AGENTS.md#version-workflow). Keep the proposal and the eventual implementation in one brief. Link to the previous design, record changes and leave its historical evidence intact. Use **Proposed** for unbuilt ideas, **Implemented** for code present in the snapshot and **Verified** for specific checks that passed.
+Follow the [version workflow](../AGENTS.md#version-workflow). Draft the **Proposed** design around a familiar example. Walk through one section at a time in chat, then revise the same brief with the decisions and reasoning before coding. Link to the previous design and preserve its evidence. Mark what was **Implemented** and which checks were **Verified**.
 
 [Current architecture](../ARCHITECTURE.md) · [Decision log](../DECISIONS.md) · [Evaluation procedures](../EVALUATION.md) · [Next version](../ROADMAP.md#next-up)
