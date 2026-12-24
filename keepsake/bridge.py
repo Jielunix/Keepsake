@@ -10,7 +10,7 @@ def respond(method, params):
         versions = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
         version = params.get("protocolVersion")
         return {"protocolVersion": version if version in versions else versions[-1],
-                "capabilities": {"tools": {}}, "serverInfo": {"name": "keepsake", "version": "0.11.0"}}
+                "capabilities": {"tools": {}}, "serverInfo": {"name": "keepsake", "version": "0.11.1"}}
     if method == "ping":
         return {}
     if method == "tools/list":

@@ -152,6 +152,10 @@ Each step is saved immediately to a new local `reviews/unlocks-*.md` file, exclu
 
 The first run requested `gpt-6-luna` through Codex. It took 155.18 seconds across 39 requests with 181,899 reported tokens. All seven expected unlocks occurred at the right steps, with no early or duplicate awards and no suppressed cards returning. Five other steps produced validation errors. After handling empty findings and missing dates, a separate retest of just those five steps produced no awards, as expected. The CLI did not identify the served model. The full 45-step run after those changes used a stub. One live trial cannot establish consistency.
 
+### Trial on 24 December 2026
+
+The [v0.11.1 live run](versions/v0.11.1.md#verified--live-simulation-on-24-december-2026) matched all 45 steps. Seven cards unlocked, with zero validation errors, requeues, duplicates or restorations after suppression. The 39 Codex CLI requests took 152.69 seconds and reported 184,453 tokens. The CLI did not verify the requested `gpt-6-luna` identity. The earlier full run predates the validation fixes, so the two reports cannot isolate the effect of the refactor.
+
 ## A test you can run without building an importer
 
 Use the fictional scenario below. Read the messages one at a time. Hide later messages until you have recorded the current decision. This prevents a later success from changing what you claim to know earlier.

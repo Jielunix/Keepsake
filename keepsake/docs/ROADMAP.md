@@ -1,10 +1,10 @@
 # Keepsake roadmap
 
-[v0.11.0](../../CHANGELOG.md) is the current local prototype. Later releases are proposed. Use this page as the task list. The [decision log](DECISIONS.md) explains the choices.
+[v0.11.1](../../CHANGELOG.md) is the current local prototype. Later releases are proposed. Use this page as the task list. The [decision log](DECISIONS.md) explains the choices.
 
 ## Next up
 
-**v0.11.1 — Refactor recognition.** Compare the [six journeys](UNLOCKS.md) before and after the refactor with the same model. Preserve outcomes and suppression while measuring latency and reported tokens.
+**[v0.11.1 · Recognition](versions/v0.11.1.md)** passed the offline comparison and all 45 steps in the live simulation. A controlled comparison still needs an authorised live run of the corrected v0.11.0 baseline at `1b3a950`. The original run preceded the validation fixes.
 
 ## Small releases
 
@@ -12,7 +12,6 @@ Each row is a proposal with one main outcome. A refactor can ship on its own whe
 
 | Version | Focus | How we know it works |
 |---|---|---|
-| v0.11.1 | Refactor recognition. | Run the same cases with the same model. Preserve decisions, corrections and suppression. Compare latency and reported tokens before and after. |
 | v0.12 | Move live evaluation into the existing background worker. | Initial, incremental and full reviews use one configured model. Slow or failed discovery leaves chat responsive. Revocation discards late results. [R04, R14–R15](REQUIREMENTS.md) |
 | v0.13 | Add historical recognition in time order. | Earlier evidence can support a later accomplishment. Use “Before joining Keepsake” when only that timing is known. No invented path or date. [R09, R21](REQUIREMENTS.md) |
 | v0.14 | Add optional, editable monthly memories. | A holiday appears in a replay with zero medals. Corrections survive refresh. A quiet month can stay empty. [R19](REQUIREMENTS.md) |
@@ -35,6 +34,12 @@ Use the [provisional defaults](DECISIONS.md#questions-that-change-the-design) un
 - [ ] **v0.15** · Compare a summary and selected conversations for the same month. Decide whether extra coverage warrants an export. Q06.
 - [ ] **v0.17** · Test deletion versus suppression and one event linked to two directions. Check the person's expectations after a rescan. Q05, Q07.
 - [ ] **v0.18** · Test reveal delays and quiet hours. Q04.
+
+## v0.11.1 · Separate recognition from the simulation
+
+- [x] Compared the [same six journeys offline](versions/v0.11.1.md). All 39 requests and 45 decisions matched. Checked corrections, edits, hidden reveals and suppression.
+- [x] Checked the [24 December live run](EVALUATION.md#trial-on-24-december-2026) against all six journeys. The CLI did not verify the requested model identity.
+- [ ] Compare the corrected v0.11.0 baseline with v0.11.1 using the same provider and requested model.
 
 ## v0.11 · Evaluate existing milestones
 

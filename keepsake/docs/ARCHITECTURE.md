@@ -2,7 +2,7 @@
 
 ## Current stack
 
-The v0.11.0 gallery runs locally with Python 3.10+ and a browser. It needs no third-party Python packages or JavaScript build step.
+The v0.11.1 gallery runs locally with Python 3.10+ and a browser. It needs no third-party Python packages or JavaScript build step.
 
 | Layer | Implementation |
 |---|---|
@@ -18,7 +18,7 @@ The [v0.10 milestone playground](versions/v0.10.md) uses the gallery’s loopbac
 
 The first request sends the supplied text to the selected provider. A permission prompt controls a second request for a sensitive goal. Reviewers can compare visibility locally because the browser receives the fictional proposal. This preview is unsuitable for protecting real hidden achievements. The design preview opens no collection.
 
-The [v0.11 unlock simulation](versions/v0.11.md) creates one in-memory SQLite collection per [fictional journey](../journeys.py). It passes eligible goal IDs and conditions, earlier messages and the current message to the selected provider. The expected outcome stays local. Each accepted completion needs an active goal, a quote from the current message and an eligible event day. The simulation uses the existing collection code for awards, delays, duplicate checks and suppression. It never starts a worker or opens a profile.
+The [v0.11 unlock simulation](versions/v0.11.md) creates one in-memory SQLite collection per [fictional journey](../journeys.py). Since [v0.11.1](versions/v0.11.1.md), [recognition](../recognition.py) sends eligible goal IDs and conditions, dates, earlier messages and the current message to the selected provider. It checks the active goal, quoted evidence and event day before proposing a card. The [runner](../unlocks.py) keeps the answer key local, saves through the collection, scores the result and checks reimports, duplicates and suppression. It never starts a worker or opens a profile.
 
 For the original gallery, background worker and earlier designs, see [v0.1 through v0.8.2](versions/before-v0.9.md). The [engineering history](versions/README.md) preserves each design and its test results. The following sections describe proposals on the [roadmap](ROADMAP.md).
 

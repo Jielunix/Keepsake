@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
-from keepsake import collection, model, playground, unlocks
+from keepsake import collection, model, playground, recognition, unlocks
 from keepsake.journeys import JOURNEYS
 
 
@@ -26,11 +26,13 @@ class UnlockTests(unittest.TestCase):
                     for i, (message, goal) in enumerate(steps)}
 
         def answer(name, url, rules, data):
-            self.assertEqual((name, url, rules), ("small", model.CODEX, unlocks.RULES))
+            self.assertEqual((name, url, rules), ("small", model.CODEX, recognition.RULES))
             self.assertEqual(set(data), {"created", "earlier", "message", "reported", "goals"})
             earlier, goal = expected[data["message"]]
             self.assertEqual(data["earlier"], [message for message, _ in earlier])
             self.assertTrue(data["goals"])
+            for active in data["goals"]:
+                self.assertEqual(set(active), {"id", "condition"})
             self.assertFalse({g["id"] for g in data["goals"]} & {g for _, g in earlier})
             if not goal:
                 return [], "Verified", 10
@@ -53,6 +55,20 @@ class UnlockTests(unittest.TestCase):
                 self.assertIn(phrase, result["summary"])
             for phrase in ("In Print", JOURNEYS["Photography"][0][1][1], "private text"):
                 self.assertNotIn(phrase, report + str(result))
+
+    def test_invalid_evidence_keeps_usage_but_does_not_mark_message_reviewed(self):
+        goals, steps = JOURNEYS["Photography"]
+        claim = dict(goal=1, day="2026-07-02", quote="fabricated", reason="In Print")
+        rows = []
+        with patch.object(unlocks, "JOURNEYS", {"Photography": (goals, steps[:1])}), \
+                patch.object(model, "request_findings", return_value=([claim], "Unverified", 17)):
+            summary = unlocks.run("small", model.CODEX, lambda title, lines: rows.extend([title, *lines]))
+        self.assertIn("Photography 1 · Error", rows)
+        self.assertIn("Reason: No exact evidence in this message.", rows)
+        self.assertIn("Tokens: 17 · Model ID: Unverified", rows[-1])
+        self.assertNotIn("In Print", str(rows))
+        self.assertIn("0 messages reimported", summary)
+        self.assertIn("17 reported tokens", summary)
 
     def test_failed_request_wrong_goal_and_premature_unlock_are_distinct(self):
         goals, steps = JOURNEYS["Photography"]
@@ -79,13 +95,13 @@ class UnlockTests(unittest.TestCase):
             claim = dict(goal=1, quote="finished", day=day.isoformat(), reason="The speaker finished.")
             for text in ("I nearly finished.", "My friend finished.", "I finished! Correction, just a chapter.",
                          "I never finished.", "I finished?"):
-                self.assertIsNone(unlocks.assess(db, [claim], text, day)[0])
+                self.assertIsNone(recognition.assess(db, [claim], text, day)[0])
             for when in (None, "2026-06-30", "2026-07-01", "2026-07-08"):
-                self.assertIsNone(unlocks.assess(db, [dict(claim, day=when)], "I finished.", day)[0])
+                self.assertIsNone(recognition.assess(db, [dict(claim, day=when)], "I finished.", day)[0])
             for bad in (dict(goal=2), dict(goal=True), dict(quote="fabricated"), dict(day="invalid"),
                         dict(goal=None), dict(extra=True), dict(reason=None)):
                 with self.assertRaises(ValueError):
-                    unlocks.assess(db, [dict(claim, **bad)], "I finished.", day)
+                    recognition.assess(db, [dict(claim, **bad)], "I finished.", day)
             self.assertEqual(len(collection.active_goals(db)), 1)
             self.assertFalse(db.execute("SELECT * FROM moments").fetchall())
 
@@ -105,7 +121,10 @@ class UnlockTests(unittest.TestCase):
                 with collection.database() as db:
                     message = JOURNEYS["Photography"][1][6][0]
                     finding = dict(goal=2, day="2026-07-02", quote=message, reason="A first publication.")
-                    (key, card), _ = unlocks.assess(db, [finding], message, date.fromtimestamp(clock))
+                    (key, card), _, quote = recognition.assess(db, [finding], message, date.fromtimestamp(clock))
+                    self.assertEqual(quote, message)
+                    self.assertEqual(len(collection.active_goals(db)), 2)
+                    self.assertFalse(db.execute("SELECT * FROM moments").fetchall())
                     collection.save(db, dict(card, goal_id=key), clock)
                     due = db.execute("SELECT due FROM moments").fetchone()[0]
                 self.assertGreater(due, clock)

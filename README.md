@@ -47,9 +47,9 @@ Enter fictional messages, one per line, and optionally a direction. Leave out th
 
 The playground runs separately from your gallery. The simulation uses disposable in-memory collections. It reads no chat history and keeps only the local review report. Stop it with Ctrl+C.
 
-## Upgrading to 0.11.0
+## Upgrading to 0.11.1
 
-Already running 0.8.x through 0.10.x? Refresh the installed plugin copy using the [Codex](#codex) or [Hermes](#hermes-agent) instructions and reopen the gallery from this checkout. Existing profiles keep their data and permissions.
+Already running 0.8.x through 0.11.0? Refresh the installed plugin copy using the [Codex](#codex) or [Hermes](#hermes-agent) instructions and reopen the gallery from this checkout. Existing profiles keep their data and permissions.
 
 The [observation experiment](keepsake/docs/EVALUATION.md#fictional-journal) runs separately from the gallery and background scans. Run `python3 -m unittest -v tests.test_model -k observations` to check corrections and repeat imports offline. The tests use fictional entries and temporary storage. No profile migration is needed.
 
@@ -196,7 +196,7 @@ For example, “I want to learn Java” may create a locked goal. Running your f
 
 For new live and incremental achievements, the event hash sets a 6–24 hour delay. The hooks check only the current message for simple focus, privacy and urgency signals. They skip discovery on those signals and slash commands. A few short English and Chinese closings, such as “Thanks!” or “晚安”, allow a single count-only chat hint if the agent considers the timing appropriate. Other messages stay free of unlock hints. This is a timing heuristic. Use the source switches for reliable control.
 
-The gallery banner and browser tab count ready cards. When the open gallery detects a new arrival, a brief in-app notice appears. **0.11.0 has no native desktop notifications.** Ignoring a notice leaves cards ready. Choose **Reveal next** or press the right arrow in a reveal to open the next ready card. **Done** closes the last one. Ordinary journal paging still follows your filters.
+The gallery banner and browser tab count ready cards. When the open gallery detects a new arrival, a brief in-app notice appears. **0.11.1 has no native desktop notifications.** Ignoring a notice leaves cards ready. Choose **Reveal next** or press the right arrow in a reveal to open the next ready card. **Done** closes the last one. Ordinary journal paging still follows your filters.
 
 Unopened cards stay out of the Cabinet, search results, journal pages, series, replays and exports. After the delay the local gallery response contains the card, so the reveal is a presentation choice, not access control. The visible gallery refreshes on focus, at midnight and about every 30 seconds while sources are enabled or cards are pending. Refreshing the gallery makes no model calls. No background process runs while everything is closed.
 

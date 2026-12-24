@@ -1,5 +1,9 @@
 # Keepsake release log
 
+## 0.11.1 · Recognition refactor
+
+- The [unlock simulation](keepsake/docs/versions/v0.11.1.md) now checks one message independently of scoring and storage. All 45 decisions and 39 requests matched the previous version offline. Live discovery and profile storage are unchanged.
+
 ## 0.11.0 · Unlock simulation
 
 - Run `python3 -m keepsake.playground` and choose **Run unlock simulation** to test [45 fictional messages](keepsake/docs/UNLOCKS.md) against seven existing achievements. Only the fictional journey goes to the selected model.
