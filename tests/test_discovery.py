@@ -1,6 +1,5 @@
 import json
 import os
-import re
 import sqlite3
 import tempfile
 import unittest
@@ -8,9 +7,9 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
-from keepsake.collection import database, dispatch, gallery, turn
+from keepsake.collection import database, dispatch, gallery, save, turn
 from keepsake.history import LIMIT
-from keepsake import model, scanner
+from keepsake import history, model, scanner
 
 NOW = datetime(2026, 3, 5, 12).timestamp()
 FINDING = dict(record=0, title="The last page", theme="Learning", motif="book",
@@ -73,7 +72,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertFalse(scanner.scan_once("codex"))
         self.configure("codex-conversation")
         self.assertEqual(turn("urgent"), "")
-        self.assertIn("keep_moment", turn("Hello"))
+        self.assertEqual("", turn("Hello"))
         state = self.scan(dict(FINDING, day="2023-05-01", quote=text))
         self.assertEqual(len(self.records()), LIMIT)
         self.assertEqual(state["items"][0]["day"], "2023-05-01")
@@ -194,7 +193,7 @@ class DiscoveryTests(unittest.TestCase):
         goal, = state["goals"]
         for field in ["title", "condition"]:
             self.assertNotIn(PLAN[field], json.dumps(state))
-        self.assertIn(PLAN["condition"], turn("Hello"))
+        self.assertEqual("", turn("Hello"))
         dispatch("codex", "shape_goal", dict(PLAN, action="revise", id=goal["id"], hidden=False,
                                                title="The last page", condition="Read a novel in Spanish"))
         self.assertNotIn("The last page", json.dumps(gallery({})))
@@ -222,15 +221,14 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_live_receipt_rescan_and_no_finding(self):
         lines = ["I ran my first Java program.", "Just a note."]
-        for i,text in enumerate(lines):
-            ticket = re.search(r"ticket (\w+)",turn(text))[1]
-            if i:
-                dispatch("codex", "review_keepsake", {"ticket": ticket})
-            else:
-                self.ticket_for_java = ticket
+        # Receipts from a completed pre-upgrade review still count.
+        with database() as db:
+            for i, text in enumerate(lines):
+                db.execute("INSERT INTO live VALUES (?,?,?,?,1)",
+                           (history.evidence_key("conversation",text),str(i),"",NOW+86400))
         java = dict(title="Hello, World!", event="first Java run", story="You ran your first Java program.",
                     significance="Your code ran for the first time.", theme="Learning", motif="code")
-        dispatch("codex","keep_moment",dict(java, source="conversation", ticket=self.ticket_for_java))
+        dispatch("codex","keep_moment",dict(java, source="conversation"))
         self.append(*lines)
         self.configure("codex-conversation")
         self.scan()
@@ -330,7 +328,7 @@ class DiscoveryTests(unittest.TestCase):
             self.assertNotIn(PLAN["condition"],turn("Hi"))
             self.assertFalse(gallery({})["goals"])
         self.assertEqual(gallery({})["history"][0]["option"],"codex-conversation")
-        self.assertIn(PLAN["condition"],turn("Hi"))
+        self.assertEqual("", turn("Hi"))
 
     def test_specific_milestones_and_persistent_goals(self):
         self.configure("codex-conversation")
@@ -450,10 +448,11 @@ class DiscoveryTests(unittest.TestCase):
         self.configure(agent="hermes",remove=True)
         def submit(session):
             text="I finished a Spanish novel in "+session
-            ticket=re.search(r"ticket (\w+)",turn(text,"hermes",session))[1]
-            data=dict(FINDING,source="conversation", ticket=ticket,day="2026-03-05")
+            data=dict(FINDING,source="conversation",day="2026-03-05")
             del data["record"]
-            dispatch("hermes","keep_moment",data)
+            with database("hermes") as db:
+                save(db, data, self.now.return_value, record=dict(file="live",session=history.digest(session),
+                     hash=history.evidence_key("conversation",text)))
             self.now.return_value+=86400
         submit("first")
         submit("second")
@@ -525,7 +524,7 @@ class DiscoveryTests(unittest.TestCase):
         gallery(dict(action="rescan"))
         self.assertFalse(self.scan(a, b)["items"])
 
-    def test_scanner_first_and_live_claim_expiry(self):
+    def test_chat_never_delays_the_worker(self):
         self.configure("codex-conversation")
         text = "I went for a walk."
         self.append(text)
@@ -538,11 +537,9 @@ class DiscoveryTests(unittest.TestCase):
         self.judge.side_effect = None
         self.append("A second walk.")
         self.now.return_value += 31
-        self.assertIn("ticket", turn("A second walk."))
+        self.assertEqual("", turn("A second walk."))
         self.scan()
-        self.assertEqual(self.judge.call_count, 1)
-        self.now.return_value += 181
-        self.scan()
+        self.assertEqual(self.judge.call_count, 2)
         self.assertEqual(self.records()[0]["text"], "A second walk.")
 
     def test_hidden_goal_unlock_and_rescan_after_manual_removal(self):

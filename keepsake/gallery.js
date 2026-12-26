@@ -29,6 +29,7 @@ async function update(body={}){
     const res=await fetch('/gallery',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)})
     if(!res.ok) throw Error(res.status===400?'Check your changes and try again.':'Reopen the gallery using the link in your terminal.')
     const next=await res.json()
+    if(body.action==='observations'||body.action==='evidence')return next
     if(body.action==='status'){
       if($('#scan-status')){
         state.history=next.history
@@ -139,6 +140,7 @@ function render(){
   $('#kicker').textContent=future?'Looking ahead':replays?'Month by month · Year by year':layout.kicker
   const current=future?'future':replays?'replays':'collection'
   for(const tab of document.querySelectorAll('nav button'))tab.setAttribute('aria-current',tab.id===current?'page':'false')
+  $('#observations').hidden=future||replays||!state.history.some(x=>x.daily)
   $('#journeys').hidden=!future
   $('#grid').hidden=future
   $('h1').textContent=future?'Your journeys':replays?'Your replays':layout.title
@@ -161,7 +163,7 @@ function renderJourneys(){
         <h3>${g.hidden?'A hidden achievement':escapeText(g.title)}</h3>
         <p class="muted">${g.hidden?'The story will appear when the moment comes.':escapeText(g.condition)}</p></div>
         <button class="btn" data-goal="${g.id}">Set aside</button>
-      </article>`).join(''):'<div class="empty"><h3>Room for what comes next</h3><p class="muted">Your agent can notice a goal when you talk about something you hope to do.</p></div>')
+      </article>`).join(''):'<div class="empty"><h3>Room for what comes next</h3><p class="muted">Conversation reviews save observations. They leave your goals unchanged.</p></div>')
   section.onclick=e=>{
     const id=e.target.closest('[data-goal]')?.dataset.goal
     if(id&&confirm('Set this journey aside? Its locked card will be removed.'))update({action:'retire',id:+id})
@@ -198,8 +200,8 @@ function renderGrid(){
     if(state.items.length)$('#grid .empty button').onclick=()=>{starred=false;$('#theme').value='';$('#search').value='';renderGrid()}
     else if(!replays){
       const info=state.history.length?scanSummary():state.sources.length?
-        'Live discovery is on. Keep the plugin running and come back here to reveal new cards.':
-        'Discovery is off. Choose what your agent can use, or explore the gallery with discovery off.'
+        'History review is off. Choose a model and a history source in Settings.':
+        'Review is off. Choose a source in Settings or explore the gallery.'
       $('#grid .empty p').textContent=info
       $('#grid .empty').insertAdjacentHTML('beforeend',`<button class="btn">${state.sources.length?'Discovery settings':'Set up Keepsake'}</button>`)
       $('#grid .empty button').onclick=()=>privacy(!state.sources.length)
@@ -330,6 +332,37 @@ function edit(m){
     }
   }
 }
+$('#observations').onclick=async()=>{
+  modal('<h2 id="title">Private observations</h2><div id="observed" aria-live="polite">Loading…</div>')
+  const list=$('#observed')
+  const items=await update({action:'observations'})
+  if(!list.isConnected)return
+  if(!items||!items.length){
+    list.textContent=items?'No observations yet. Check scan progress in Settings.':'Could not load observations.'
+    return
+  }
+  list.innerHTML=items.map(item=>`
+    <article><hr><small>${item.reported?dateLabel(item.reported):'Undated'} · ${state.agent==='codex'?'Codex':'Hermes'}</small>
+    ${item.disputed?'<p class="danger">Disputed · supporting words changed</p>':''}
+    <p>${escapeText(item.summary)}</p>
+    <details><summary>Supporting conversation</summary><div aria-live="polite"></div></details></article>`).join('')
+  list.querySelectorAll('details').forEach((panel,i)=>{
+    panel.ontoggle=async()=>{
+      const body=panel.querySelector('div')
+      body.replaceChildren()
+      if(!panel.open)return
+      body.textContent='Checking access…'
+      const result=await update({action:'evidence',id:items[i].id})
+      if(!panel.open||!panel.isConnected)return
+      if(!result||result.error){
+        body.textContent=result?.error||'Evidence unavailable.'
+        return
+      }
+      body.innerHTML=result.turns.map(turn=>`<p><strong>${turn.role==='user'?'You':'Chat assistant'}</strong>
+        <small>${turn.reported?dateLabel(turn.reported):'Undated'}</small>${escapeText(turn.text)}</p>`).join('')
+    }
+  })
+}
 function canRescan(){
   return state.history.length>0&&!state.history.some(x=>(x.mode==='full'&&!x.status.startsWith('Unavailable'))||x.verification==='Mismatch')
 }
@@ -339,19 +372,18 @@ function scanSummary(hasCards=state.items.length||state.fresh.length||state.pend
     const status=x.overdue?'Check overdue · last status: '+x.status:
       x.status==='Caught up'?'Scan complete':
       ['Checking','Reviewing','More to review'].includes(x.status)?'Scanning · '+x.status:x.status
-    return [x.file,x.mode,status,x.verification,x.tokens?x.tokens+' reported tokens':''].filter(Boolean).join(' · ')
+    return [x.file,x.daily?'Daily review':'',x.mode,status,state.preferences.model,x.verification,x.tokens?x.tokens+' reported tokens':'Usage unknown'].filter(Boolean).join(' · ')
   })
   if(state.history.some(x=>x.overdue||x.status==='Waiting for plugin')){
     lines.push('Open a session with the plugin enabled in this profile. The gallery alone cannot run scans.')
   }else if(!hasCards&&state.history.every(x=>x.status==='Caught up')){
-    lines.push('No cards found yet. New messages will be checked while the plugin runs.')
+    lines.push(state.history.some(x=>x.daily)?'See Private observations in the collection. Conversation review creates no cards.':'No cards found yet.')
   }
   return lines.join('\n')
 }
 function privacy(setup=false){
-  const labels={conversation:'What you share in chat',project:'Milestones in your current projects',memory:'Experiences your agent already recalls'}
+  const labels={conversation:'Approved chats',project:'Explicit project submissions',memory:'Saved memory files'}
   const historyOptions=[
-    ['codex-conversation','conversation','Codex CLI history'],
     ['codex-desktop','conversation','Codex desktop history'],
     ['codex-memory','memory','Codex saved memory'],
     ['hermes-conversation','conversation','Hermes CLI history'],
@@ -367,7 +399,7 @@ function privacy(setup=false){
   modal(`${setup?`<div id="welcome" class="center">
       <div class="stack" aria-hidden="true">${['sprout','summit','moon'].map(motif=>badge({motif,title:motif,story:''})).join('')}</div>
       <h2 id="title">Welcome to Keepsake</h2>
-      <p>Collect illustrated cards from your ${host} chats. Return here to reveal them and replay your year.</p>
+      <p>Review ${host} conversations privately and revisit your collection.</p>
     </div>`:`<h2 id="title">Settings</h2>
     <button class="btn" id="setup">Open setup</button>
     <div id="appearance-options">
@@ -377,22 +409,24 @@ function privacy(setup=false){
     </div><hr>`}
     <h3>Privacy & discovery</h3>
     <small>${host} · profile ${escapeText(state.profile)}</small>
-    <p>Choose what your chat model can use for discovery.</p>
+    <p>Choose sources for explicit submissions. Earlier user-only chat scans are paused after upgrade. Select history separately below to enable background review.</p>
     ${Object.entries(labels).map(([s,label])=>`<label class="check"><input type="checkbox" value="${s}" ${state.sources.includes(s)?'checked':''}><span>${s[0].toUpperCase()+s.slice(1)}<small>${label}</small></span></label>`).join('')}
-    <small>Cards stay local. Your agent and its provider can see tool inputs and hidden goal conditions.</small>
+    <small>The chat assistant receives no automatic judging instructions. Cards and observation summaries stay in your local profile.</small>
     <div id="preferences">
       <label>Background scan model<select id="mode"><option value="host">Off · no history review</option><option value="codex">Use Codex CLI</option><option value="separate">Use separate model</option></select></label>
       <div id="custom">
         <label>Model ID<input id="model" maxlength="120" value="${escapeText(prefs.model)}" placeholder="Model name on your server"></label>
-        <small id="codex-hint">Uses your signed-in Codex CLI at low reasoning effort. Authorized history and memory excerpts go to OpenAI. Codex usage limits apply.</small>
-        <small id="server-hint">Authorized history and memory excerpts will go to <b>${escapeText(state.availableEndpoint||'invalid endpoint')}</b>. Set KEEPSAKE_MODEL_URL to change servers.</small>
+        <small id="codex-hint">Uses your signed-in Codex CLI at low reasoning effort. Approved conversations and memory excerpts go to OpenAI. Codex usage limits apply.</small>
+        <small id="server-hint">Approved conversations and memory excerpts will go to <b>${escapeText(state.availableEndpoint||'invalid endpoint')}</b>. Set KEEPSAKE_MODEL_URL to change servers.</small>
       </div>
     </div>
     <details id="history" ${state.history.length?'open':''}><summary>Review history & saved memory</summary>
-    <p>Enable Conversation for chat history or Memory for saved memory. With a scan model selected, the running plugin checks these sources once and then reviews changes. The provider may log excerpts and charge for usage.</p>
+    <p>The plugin reviews approved chats once, then checks for changes at 9 pm local time. A missed review runs when the plugin restarts. Opening this gallery alone does not run reviews.</p>
+    <p>Both your words and the chat assistant’s visible replies may be sent again in full when a chat changes. Reviews save private observations, never cards. Chats over 12,000 visible characters stay pending. Memory files use a separate scan that can award cards. The provider may log text and charge for usage.</p>
+    <p>Uncheck a source and save to stop access. Sent requests cannot be recalled. Saved observations stay local. ${state.agent==='codex'?'Codex CLI prompt history lacks replies and cannot be reviewed here.':''}</p>
     ${historyOptions}
     </details>
-    ${state.agent==='hermes'?`<label class="check"><input id="remove-sources" type="checkbox" ${state.removeSources?'checked':''}><span>Remove achievements when their source conversations are deleted<small>Only confirmed Hermes deletions. Keep cards with other authorized evidence.</small></span></label>`:'<small>Deleting a Codex chat keeps its cards.</small>'}
+    ${state.agent==='hermes'?`<label class="check"><input id="remove-sources" type="checkbox" ${state.removeSources?'checked':''}><span>Remove observations and achievements when their source conversations are deleted<small>Only confirmed Hermes deletions. Keep cards with other authorized evidence.</small></span></label>`:'<small>Deleting a Codex chat keeps its cards.</small>'}
     <div class="actions" id="setup-actions">${setup?`<button class="btn" id="skip">${state.welcome?'Skip for now':'Cancel'}</button>`:''}
       <button class="btn primary" id="save">${setup?'Save & open gallery':'Save preferences'}</button></div>
     ${setup?'':`<hr>
@@ -471,10 +505,12 @@ function privacy(setup=false){
     }
     const sources=sourceBoxes.filter(x=>x.checked).map(x=>x.value)
     const history=historyBoxes.filter(x=>x.checked).map(x=>x.value)
-    if(history.length&&!confirm('Allow initial and ongoing scans of '+history.join(', ')+' with '+name+' at '+(mode.value==='codex'?'OpenAI via Codex CLI':endpoint)+'? Excerpts can be logged and usage charges may apply.'))return
-    if(await update({action:'sources',sources,history,background:!!history.length,removeSources:!!removeSources?.checked,...display,model:name,endpoint})){
+    const daily=history.some(id=>id==='codex-desktop'||id==='hermes-conversation')
+    const permission=daily?'Review both speakers in full at setup and in changed conversations each day. ':''
+    if(history.length&&!confirm(permission+'Allow scans of '+history.join(', ')+' with '+name+' at '+(mode.value==='codex'?'OpenAI via Codex CLI':endpoint)+'? Text may be logged and usage charges may apply.'))return
+    if(await update({action:'sources',sources,history,dailyReview:daily,background:!!history.length,removeSources:!!removeSources?.checked,...display,model:name,endpoint})){
       dialog.close()
-      toast(history.length?'Saved · Check scan progress in Settings':sources.length?'Saved · Live discovery only':'Saved · Discovery off')
+      toast(history.length?'Saved · Check scan progress in Settings':'Saved · Background review off')
     }
   }
   if(!setup)$('#clear').onclick=async()=>{

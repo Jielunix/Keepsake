@@ -10,7 +10,7 @@
 | D02 | Establish a direction first. Define a meaningful grey or hidden milestone, then unlock it from evidence. | Prevent routine activities from generating congratulatory pop-ups. Keep milestones small and specific. |
 | D03 | Locked achievements stay until the user removes them. | A pause in someone’s progress should never silently retire a goal. |
 | D04 | Recognise one event once across repeated mentions. Support merging and durable removal. | A rescan must respect prior edits, merges and requests to prevent rediscovery. |
-| D05 | Use one configurable discovery model for consistent judgement, independently of the active chat model. | Keep discovery out of the primary conversation. Existing live discovery may still use the host. |
+| D05 | Use one configurable discovery model for consistent judgement, independently of the active chat model. | Keep discovery out of the primary conversation. v0.12 removes automatic judgment from the active chat. |
 | D06 | Offer a first review, incremental discovery and an explicit full rescan. Preserve delayed surprises for new events. | The first review should give feedback without a new chat prompt. A full review should respect previous decisions. |
 
 See the [achievement flow](PRODUCT.md#direction-first), [source diagram](ARCHITECTURE.md#standalone-keepsake) and [proposed releases](ROADMAP.md).
@@ -53,6 +53,8 @@ See the [achievement flow](PRODUCT.md#direction-first), [source diagram](ARCHITE
 | D15 | Review new or changed approved conversations once a day, even if they remain open. | Avoid guessing when a chat ends. Test a reply that arrives after today's review and a day with no changes under [R14](REQUIREMENTS.md). |
 | D16 | The [v0.12 review](versions/v0.12.md) stops after saving observations. Bring the standalone app forward to v0.13. | Test understanding separately from awards. Then verify that the app can review an approved snapshot while both hosts are closed under [R16](REQUIREMENTS.md). |
 | D17 | Choose Option A for [standalone Keepsake](ARCHITECTURE.md#standalone-keepsake). The app reads approved local conversation history directly, with read-only access. | Compatible sources need no plugin to forward messages. Check each source’s permissions and available history before promising support. |
+
+**26 December 2026 · [v0.12 trial defaults](versions/v0.12.md#7-implementation-walkthrough).** Use a private read-only inspector to compare a summary with the original exchange. Try 9 pm local time with one catch-up. Keep oversized conversations pending and flag disputed evidence. These defaults leave editing, dispute resolution and the long-term role of observations open.
 
 ## v0.10 trial decisions
 

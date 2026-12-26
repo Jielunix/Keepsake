@@ -1,11 +1,12 @@
 """One resumable scan per local profile, independent of conversation turns."""
 import contextvars
+import json
 import re
 import secrets
 import sqlite3
 import threading
 import time
-from datetime import date
+from datetime import date, datetime, timedelta
 
 if __package__:
     from . import collection, history, model
@@ -113,10 +114,80 @@ def owns(db, ticket):
     return db.execute("SELECT 1 FROM scans WHERE ticket=? AND active AND checked>?", (ticket, time.time())).fetchone()
 
 
+def review_conversations(agent, row):
+    if __package__:
+        from . import observations
+    else:
+        import observations
+
+    ticket, name, run = row["ticket"], row["file"], row["run"]
+    with collection.database(agent) as db:
+        if not owns(db, ticket):
+            return
+        sessions = history.conversations(agent, name)
+    oversized = 0
+    for session, raw_id in sessions.items():
+        if history.profile(agent) != row["profile"]:
+            return
+        with collection.database(agent) as db:
+            if not owns(db, ticket):
+                return
+            if db.execute("SELECT 1 FROM excluded WHERE hash=?", (session,)).fetchone():
+                continue
+            turns = history.conversation(agent, name, raw_id)
+            if turns is None:
+                oversized += 1
+                continue
+            saved = db.execute("SELECT versions,run FROM conversation_reviews WHERE file=? AND session=?",
+                               (name, session)).fetchone()
+            previous = json.loads(saved["versions"]) if saved else {}
+            full = run and (not saved or saved["run"] != run)
+            payload, current = observations.request(turns, {} if full else previous)
+            if not full and list(previous.items()) == list(current.items()):
+                continue
+            db.execute("UPDATE scans SET status='Reviewing', checked=? WHERE ticket=?",
+                       (time.time() + LEASE, ticket))
+        findings, verification, tokens = [], None, 0
+        if any(r["eligible"] for r in payload["records"]):
+            findings, verification, tokens = model.request_findings(
+                row["model"], row["endpoint"], observations.CONVERSATION_RULES, payload)
+        if history.profile(agent) != row["profile"]:
+            return
+        with collection.database(agent) as db:
+            if not owns(db, ticket):
+                return
+            latest = history.conversation(agent, name, raw_id)
+            if latest is None or list(latest.items()) != list(turns.items()):
+                raise ValueError("Source changed")
+            results = observations.validate_conversation(findings, payload["records"], current)
+            for obs in db.execute("SELECT id,evidence FROM observations WHERE file=? AND session=?", (name, session)):
+                if any(current.get(k) != v for k, v in json.loads(obs["evidence"]).items()):
+                    db.execute("UPDATE observations SET disputed=1 WHERE id=?", (obs["id"],))
+            # Keep the original interpretation on a dispute until the owner resolves it.
+            db.executemany("""INSERT INTO observations(file,session,message,reported,summary,quote,purposes,evidence)
+                VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(file,session,message) DO NOTHING""",
+                ((name, session, *result) for result in results))
+            db.execute("INSERT OR REPLACE INTO conversation_reviews VALUES (?,?,?,?)",
+                       (name, session, json.dumps(current), run))
+            db.execute("UPDATE scans SET verification=coalesce(?,verification), tokens=tokens+? WHERE ticket=?",
+                       (verification, tokens, ticket))
+    now = datetime.fromtimestamp(time.time())
+    due = now.replace(hour=21, minute=0, second=0, microsecond=0)
+    if due <= now:
+        due += timedelta(days=1)
+    status = f"{oversized} too long · pending" if oversized else "Caught up"
+    with collection.database(agent) as db:
+        if owns(db, ticket):
+            db.execute("""UPDATE scans SET mode='incremental',run='',failures=0,ticket=NULL,
+                          status=?,checked=? WHERE ticket=?""", (status, due.timestamp(), ticket))
+
+
 def evaluate(agent, row):
     now, ticket = time.time(), row["ticket"]
     if history.profile(agent) != row["profile"]:
         return
+    if row["daily"]:
+        return review_conversations(agent, row)
     stamp = history.stamp(agent, row["file"])
     if row["boundary"] is None and row["stamp"] == stamp and row["mode"] == "incremental":
         with collection.database(agent) as db:
@@ -172,7 +243,7 @@ def scan_once(agent):
         return False
     try:
         evaluate(agent, row)
-    except (OSError, sqlite3.Error, ValueError, TypeError, OverflowError, UnicodeError) as error:
+    except (OSError, sqlite3.Error, ValueError, TypeError, OverflowError, RecursionError) as error:
         status = "Unavailable" if isinstance(error, (OSError, sqlite3.Error)) else "Review failed"
         if str(error) in ("Model mismatch", "Source changed"):
             status = str(error)

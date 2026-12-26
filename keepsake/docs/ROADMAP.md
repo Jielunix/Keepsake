@@ -1,10 +1,10 @@
 # Keepsake roadmap
 
-[v0.11.1](../../CHANGELOG.md) is the current local prototype. Later releases are proposed. Use this page as the task list. The [decision log](DECISIONS.md) explains the choices.
+[v0.12](../../CHANGELOG.md) is the current local prototype. Later releases are proposed. Use this page as the task list. The [decision log](DECISIONS.md) explains the choices.
 
 ## Next up
 
-**[v0.12 · Daily conversation review](versions/v0.12.md)** ends with saved observations. **[v0.13 · Standalone Keepsake](ARCHITECTURE.md#standalone-keepsake)** moves the review into the app so it can run while Codex and Hermes are closed. Historical recognition, monthly memories and ChatGPT export previews shift to v0.14, v0.15 and v0.16 respectively.
+**[v0.12 · Daily conversation review](versions/v0.12.md)** ends with saved observations. **[v0.13 · Standalone Keepsake](versions/v0.13.md)** proposes moving the review into the app so it can run while Codex and Hermes are closed. Historical recognition, monthly memories and ChatGPT export previews shift to v0.14, v0.15 and v0.16 respectively.
 
 ## How the pieces fit together
 
@@ -37,11 +37,11 @@ The major change proposed for [v0.13](ARCHITECTURE.md#standalone-keepsake) is **
 
 ```mermaid
 flowchart TD
-    subgraph Today["v0.11.1 · Current"]
+    subgraph Today["v0.11.1 · Previous"]
         Chat["Active assistant judges live messages"] --> Local["Collection for that host profile"]
         Worker["Worker inside Codex or Hermes reviews approved history"] --> Local
     end
-    subgraph Daily["v0.12 · Proposed"]
+    subgraph Daily["v0.12 · Implemented"]
         Thread["Approved conversation"] --> Plugin["Plugin worker runs the daily review"]
         Plugin --> Review["Save observations only"]
     end
@@ -55,12 +55,12 @@ In v0.12 the host still needs to be running, even though the active assistant ha
 
 ## Small releases
 
-Each row is a proposal with one main outcome. A refactor can ship on its own when the same tests pass before and after it.
+Each row has one main outcome. Releases after v0.12 are proposed. A refactor can ship on its own when the same tests pass before and after it.
 
 | Version | Focus | How we know it works |
 |---|---|---|
-| v0.12 | Review new or changed approved conversations once a day. | Use both speakers’ turns for context. Save observations without creating goals or cards. Initial, incremental and full reviews use one configured model. Chat stays responsive. Revocation discards late results. [R04, R14–R15](REQUIREMENTS.md) |
-| v0.13 | Run [standalone Keepsake](ARCHITECTURE.md#standalone-keepsake). | With both agent hosts closed, use the local app to review an approved snapshot and save an observation once. [R16](REQUIREMENTS.md) |
+| [v0.12](versions/v0.12.md) · Implemented | Review new or changed approved conversations once a day. | Use both speakers’ turns for context. Save observations without creating goals or cards. Initial, incremental and full reviews use one configured model. Chat stays responsive. Revocation discards late results. [R04, R14–R15](REQUIREMENTS.md) |
+| [v0.13](versions/v0.13.md) | Run [standalone Keepsake](ARCHITECTURE.md#standalone-keepsake). | With both agent hosts closed, use the local app to review an approved snapshot and save an observation once. [R16](REQUIREMENTS.md) |
 | v0.14 | Add historical recognition in time order. | Earlier evidence can support a later accomplishment. Use “Before joining Keepsake” when only that timing is known. No invented path or date. [R09, R21](REQUIREMENTS.md) |
 | v0.15 | Add optional, editable monthly memories. | A holiday appears in a replay with zero medals. Corrections survive refresh. A quiet month can stay empty. [R19](REQUIREMENTS.md) |
 | v0.16 | Preview selected ChatGPT export excerpts locally. | Confirm exactly what leaves the device. Reimporting the same file makes no new discovery calls. [R02, R14](REQUIREMENTS.md) |
@@ -81,6 +81,11 @@ Use the [provisional defaults](DECISIONS.md#questions-that-change-the-design) un
 - [ ] **v0.16** · Compare a summary and selected conversations for the same month. Decide whether extra coverage warrants an export. Q06.
 - [ ] **v0.17** · Test deletion versus suppression and one event linked to two directions. Check the person's expectations after a rescan. Q05, Q07.
 - [ ] **v0.18** · Test reveal delays and quiet hours. Q04.
+
+## v0.12 · Review conversations daily
+
+- [x] Tested both speakers in fictional Codex desktop and Hermes CLI histories, daily scheduling, replay, revocation and the private inspector. [Results](versions/v0.12.md#8-results-and-evaluation)
+- [ ] Evaluate the two fictional questions with an authorised model. Offline responses do not measure comprehension.
 
 ## v0.11.1 · Separate recognition from the simulation
 

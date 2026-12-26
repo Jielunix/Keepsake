@@ -7,8 +7,8 @@ These are acceptance checks for the target prototype. No row claims a passing te
 | ID | Given and when | Then | Basis |
 |---|---|---|---|
 | R01 | A new user installs the plugin and opens it | Show what is active, how to open the gallery, what still needs permission and whether the worker is running. Distinguish waiting, scanning, failed, complete and complete with no cards. | F01–04 |
-| R02 | A user selects a history source | Explain scope, destination, model and potential usage before reading or sending evidence. Let the user cancel. For imported files, show selected excerpts locally before transmission. | F02, F08, P02 |
-| R03 | Initial permission is granted and the worker is running | Begin the initial review once without requiring another prompt. Make eligible historical cards ready immediately. Resume after interruption without repeating committed work. | D06 |
+| R02 | A user selects a history source | Explain scope, destination, model and potential usage before reading or sending evidence. [v0.12](versions/v0.12.md) requires fresh consent for both speakers. Let the user cancel. For imported files, show selected excerpts locally before transmission. | F02, F08, P02 |
+| R03 | Initial permission is granted and the worker is running | Begin the initial review once without requiring another prompt. Make eligible historical cards ready immediately for award scans. Daily conversation review creates no cards. Resume after interruption without repeating committed work. | D06 |
 | R04 | The person revokes a source during a review | Stop future reads and sends. Ignore late results from the revoked grant. Explain that earlier transmissions cannot be recalled. | R02 |
 
 ## Recognition
@@ -23,7 +23,7 @@ These are acceptance checks for the target prototype. No row claims a passing te
 | R09 | A completed event predates the relevant milestone, even if recounted afterwards | Use it as context for future designs. No award, review suggestion or alert for that event. If timing or completion is disputed for an existing milestone, hold the decision quietly. | D08, P05 |
 | R10 | A second approved source describes the same event, or the user merges cards, edits a title or suppresses an event | Preserve edits and aliases, avoid duplicate unlocks and keep blocked events out of scans and replays. Distinguish a genuinely new occurrence. | D04, Q05, Q07 |
 | R18 | A professional Java developer with an existing publication milestone releases their library | Allow one standalone achievement. Prior Java experience can provide context. Do not invent a first program, dates or a sequence of earlier medals. | D08, D10, P06 |
-| R20 | A source includes a valued family trip and unrelated routine messages | [v0.9.1 offline trial](EVALUATION.md#fictional-journal) · Keep only observations serving a purpose in D12. Link the trip to its source without awarding a medal. A direct correction updates the summary and preserves the quote and personal caption. Reopening storage and repeating the same import must preserve edits without duplicating observations. | D11, D12 |
+| R20 | A source includes a valued family trip and unrelated routine messages | [v0.9.1 offline trial](EVALUATION.md#fictional-journal) · Keep only observations serving a purpose in D12. In [v0.12](versions/v0.12.md) inspect summaries and request supporting turns privately while authorised. Flag changed evidence. Editing remains a journal experiment. Link the trip to its source without awarding a medal. A direct correction updates the summary and preserves the quote and personal caption. Reopening storage and repeating the same import must preserve edits without duplicating observations. | D11, D12 |
 
 ## Delivery and replay
 

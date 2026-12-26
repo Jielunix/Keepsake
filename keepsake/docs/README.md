@@ -2,7 +2,7 @@
 
 **Keepsake · Prototype guide · 24 December 2026**
 
-Keepsake turns meaningful moments from conversations into a private collection. The [milestone playground](../../README.md#try-the-milestone-playground) previews a future achievement for a stated or inferred direction. It runs separately from the gallery and live discovery.
+Keepsake turns meaningful moments from conversations into a private collection. The [milestone playground](../../README.md#try-the-milestone-playground) previews a future achievement for a stated or inferred direction. It runs separately from the gallery and daily review.
 
 **Working on Keepsake?** Start with the [next small fix](ROADMAP.md#next-up) or see the [current technology stack](ARCHITECTURE.md#current-stack).
 
@@ -12,7 +12,7 @@ Keepsake turns meaningful moments from conversations into a private collection. 
 |---|---|
 | Browse the gallery layouts and theme format | [Gallery design](DESIGN.md) |
 | Understand what deserves a card | [Product](PRODUCT.md) |
-| Trace how and why the design changed from v0.1 to v0.11.1 | [Versioned engineering briefs](versions/README.md) |
+| Trace how and why the design changed from v0.1 to v0.12 | [Versioned engineering briefs](versions/README.md) |
 | See the next release and how to test it | [Roadmap](ROADMAP.md) |
 | Check what was decided or still needs a choice | [Decisions](DECISIONS.md) |
 | Specify an observable behaviour | [Requirements](REQUIREMENTS.md) |
@@ -25,15 +25,15 @@ Keepsake turns meaningful moments from conversations into a private collection. 
 
 The [original requirements](archive/v0.7-requirements.md), [v0.7 code review](archive/v0.7-code-review.md), [user feedback](archive/user-feedback.md) and [first notebook draft](archive/engineering-notebook-draft.md) preserve the context behind earlier decisions. Use the [version index](versions/README.md) to follow what changed.
 
-## Try v0.11.1
+## Try v0.12
 
 Run commands from the project root with Python 3.10 or later, SQLite and a modern browser.
 
 1. **Preview without personal data.** Run `python3 keepsake demo`. Choose **Reveal next** twice. Use **Settings → Open setup** to explore setup. Stop the disposable demo with Ctrl+C.
 2. **Install the integration.** Follow the [desktop or CLI setup for Codex](../../README.md#codex) or [Hermes instructions](../../README.md#hermes-agent). Check the installed copy after an update.
 3. **Open your gallery.** Run `python3 keepsake` for Codex or `python3 keepsake hermes` for Hermes. Select sources on the welcome screen or skip to keep discovery off.
-4. **Choose how to review history.** Live discovery uses the active chat model. Background review requires a scan model, matching source permissions and confirmation of the destination. Excerpts may incur usage charges.
-5. **Check progress.** Keep the authorised plugin running. The gallery alone does not start the worker. Open **Settings → Scan progress**. A completed scan can find zero cards.
+4. **Review conversations.** Select Conversation, a background model and a compatible local history. Confirm the destination and cost of sending both speakers’ words. Old conversation scans pause on upgrade.
+5. **Check progress.** Keep the plugin running and open Settings → Scan progress. In the collection, open **Private observations** and expand **Supporting conversation**. [Daily review](versions/v0.12.md) leaves cards and goals untouched.
 
 ## When something feels wrong
 

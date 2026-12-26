@@ -1,4 +1,4 @@
-"""Dedicated scan model transports. Live discovery stays with the host."""
+"""Dedicated scan model transports for background reviews and fictional trials."""
 import http.client
 import json
 import os

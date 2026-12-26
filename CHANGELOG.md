@@ -1,5 +1,10 @@
 # Keepsake release log
 
+## 0.12.0 · Daily conversation review
+
+- The [plugin worker](keepsake/docs/versions/v0.12.md) reviews eligible Codex desktop and Hermes CLI chats with the selected model. Approve both speakers in Settings after upgrading. The active assistant no longer receives automatic discovery instructions.
+- Open **Private observations** to inspect a summary and its supporting exchange. Daily reviews leave cards and goals unchanged.
+
 ## 0.11.1 · Recognition refactor
 
 - The [unlock simulation](keepsake/docs/versions/v0.11.1.md) now checks one message independently of scoring and storage. All 45 decisions and 39 requests matched the previous version offline. Live discovery and profile storage are unchanged.

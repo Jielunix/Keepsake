@@ -238,3 +238,7 @@ dialog:has(.journal,.atlas){width:min(960px,94vw);padding:0}
   .brand{gap:3px;font-size:21px}.tools{gap:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#observations{margin-left:auto}
+#observed{overflow-wrap:anywhere}
+#observed summary{cursor:pointer;color:var(--accent);padding:8px 0}
+#observed details p{border-left:2px solid var(--line);padding-left:14px;white-space:pre-wrap}

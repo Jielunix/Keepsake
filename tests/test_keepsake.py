@@ -202,7 +202,7 @@ class CollectionTests(unittest.TestCase):
         self.now.return_value = JAN + 86400
         self.assertTrue(gallery({})["items"][0]["fresh"])
 
-    def test_focus_cooldown_and_persistent_reveal(self):
+    def test_quiet_chat_and_persistent_reveal(self):
         self.allow()
         for reason in ("", "!!", EVENT["story"]):
             with self.assertRaises(ValueError):
@@ -210,7 +210,7 @@ class CollectionTests(unittest.TestCase):
         self.submit()
         self.assertEqual(turn("Hello"), "")
         self.now.return_value = DEC + 4*3600
-        self.assertIn("wellbeing", turn("Hello"))
+        self.assertEqual("", turn("Hello"))
         self.now.return_value = JAN
         self.assertEqual(turn("Urgent incident, please focus"), "")
         self.assertNotIn("unlocked", turn("Thanks, keep going"))
@@ -234,7 +234,7 @@ class CollectionTests(unittest.TestCase):
         self.assertIsNone(hook(platform="telegram"))
         self.assertEqual(hook(platform="cli", user_message="Urgent outage"), "")
         self.assertIsNone(hook(platform="cli", parent_session_id="child"))
-        self.assertIn("keep_moment", hook(platform="cli"))
+        self.assertEqual("", hook(platform="cli"))
         self.assertIn("result", json.loads(submit(EVENT)))
         self.assertEqual(gallery({}, "hermes")["pending"], 1)
         self.assertEqual(gallery({})["pending"], 0)
@@ -249,7 +249,7 @@ class CollectionTests(unittest.TestCase):
         busy, = run(["hook"], {"hook_event_name": "UserPromptSubmit", "prompt": "Please focus"})
         self.assertEqual(busy["hookSpecificOutput"]["additionalContext"], "")
         context = hook["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("keep_moment", context)
+        self.assertEqual("", context)
         self.assertNotIn("unrelated text", context)
         def request(i, method, **params):
             return dict(jsonrpc="2.0", id=i, method=method, params=params)

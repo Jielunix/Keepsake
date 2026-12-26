@@ -2,7 +2,7 @@
 
 [Release log](CHANGELOG.md) · [Roadmap](keepsake/docs/ROADMAP.md) · [Engineering history](keepsake/docs/versions/README.md) · [Dark Cabinet](screenshots/dark.png) · [Field Journal](screenshots/journal.png) · [Star Atlas](screenshots/atlas.png) · [Gallery design](keepsake/docs/DESIGN.md)
 
-A private achievement collection for Codex and Hermes Agent. Ordinary conversations can turn into illustrated stories, revealed hours later. There’s no achievement catalog, score or streak to maintain.
+A private achievement collection for Codex and Hermes Agent. Review approved conversations daily and inspect private observations alongside your existing collection. There’s no achievement catalog, score or streak to maintain.
 
 ![Cabinet showing twelve fictional medals and the story behind Above the Clouds](screenshots/preview.png)
 
@@ -14,7 +14,7 @@ A private achievement collection for Codex and Hermes Agent. Ordinary conversati
 
 ## Try it in a minute
 
-Run these commands from the directory containing this README. Use Python 3.10+ with SQLite and a modern browser. The gallery and default host mode require no pip install or separate model key. The installation examples use macOS or Linux.
+Run these commands from the directory containing this README. Use Python 3.10+ with SQLite and a modern browser. The gallery needs no pip install or model key. Conversation review requires a configured model. The installation examples use macOS or Linux.
 
 ```sh
 python3 keepsake demo
@@ -47,11 +47,9 @@ Enter fictional messages, one per line, and optionally a direction. Leave out th
 
 The playground runs separately from your gallery. The simulation uses disposable in-memory collections. It reads no chat history and keeps only the local review report. Stop it with Ctrl+C.
 
-## Upgrading to 0.11.1
+## Upgrading to 0.12
 
-Already running 0.8.x through 0.11.0? Refresh the installed plugin copy using the [Codex](#codex) or [Hermes](#hermes-agent) instructions and reopen the gallery from this checkout. Existing profiles keep their data and permissions.
-
-The [observation experiment](keepsake/docs/EVALUATION.md#fictional-journal) runs separately from the gallery and background scans. Run `python3 -m unittest -v tests.test_model -k observations` to check corrections and repeat imports offline. The tests use fictional entries and temporary storage. No profile migration is needed.
+Stop the old gallery and plugin. Refresh the installed [Codex](#codex) or [Hermes](#hermes-agent) copy and use this checkout’s gallery. The profile upgrade preserves cards, goals, edits, suppression and memory settings. **Old conversation scans pause.** To start [daily review](keepsake/docs/versions/v0.12.md), explicitly approve both speakers and the destination in Settings. Keep the gallery and plugin on the same version.
 
 ## Upgrading to 0.8
 
@@ -62,9 +60,9 @@ Stop the old gallery and agent processes. Refresh the installed plugin copy as d
 ## Set up your collection
 
 1. Install [Codex](#codex) or [Hermes](#hermes-agent) integration and start a local session. From the project directory, open the gallery with `python3 keepsake` for Codex or `python3 keepsake hermes` for Hermes. Use the same profile as the plugin.
-2. **Welcome to Keepsake** opens for new profiles. All sources start off. Choose **Skip for now** to leave them off or select what your active chat model may use. Reopen this screen from **Settings → Open setup**.
-3. For live discovery alone, choose **Save & open gallery**. For background review, first choose a **Background scan model**, enter a model ID and select history under **Review history & saved memory**. Conversation enables chat history options. Memory enables saved memory options. These permissions also enable live discovery for the corresponding source.
-4. Save and confirm the scan destination and possible usage charges. The first review starts when the authorised plugin runs. Follow it in **Settings → Scan progress**. Opening the gallery alone does not start the worker.
+2. Choose **Conversation** in Settings or on the welcome screen. **Skip for now** leaves review off.
+3. Choose a [background scan model](#choosing-a-discovery-model), enter its ID and expand **Review history & saved memory**. Select Codex desktop history or Hermes CLI history. Review who receives both speakers’ words and the possible cost. Cancel or save and confirm.
+4. Keep the plugin running and check **Settings → Scan progress**. In the collection, choose **Private observations**. Expand **Supporting conversation** to compare the summary with the original question and reply. This view is read-only. A missing or changed source can make evidence unavailable.
 
 ### Codex
 
@@ -122,11 +120,11 @@ The three built-ins use [versioned JSON files](keepsake/themes). Each selects a 
 
 ## Choosing a discovery model
 
-**Live discovery** always uses the host agent. **Off · no history review** disables background model calls. Configure one separate model for all three scan modes.
+The chat assistant receives no automatic discovery task or hidden goal conditions. **Off · no history review** disables background model calls. Configure one separate model for all three scan modes.
 
 **Use Codex CLI** uses a model from your signed-in Codex account without changing the host chat model. Make sure a recent `codex` executable is on the agent’s PATH. In **Settings → Background scan model**, select **Use Codex CLI**, enter an available model ID such as `gpt-6.2-sol`, and save. Confirm the destination.
 
-Each scan batch runs a separate low-effort, ephemeral, read-only `codex exec` in a temporary directory. It uses the CLI sign-in, ignores user configuration and disables hooks, plugins, apps, shell tools, web search and memories. The CLI receives the selected evidence on standard input. **OpenAI receives the evidence** and Codex usage limits and logging policies apply. Each request has CLI prompt overhead. Leave retrospective checks off to avoid processing a large backlog. If the CLI is missing, fails or takes over 45 seconds, the review remains incomplete. There is no fallback to another model.
+Each scan batch runs a separate low-effort, ephemeral, read-only `codex exec` in a temporary directory. It uses the CLI sign-in, ignores user configuration and disables hooks, plugins, apps, shell tools, web search and memories. The CLI receives the selected evidence on standard input. **OpenAI receives the evidence** and Codex usage limits and logging policies apply. Each request has CLI prompt overhead. Leave history review off to avoid processing a large backlog. If the CLI is missing, fails or takes over 45 seconds, the review remains incomplete. There is no fallback to another model.
 
 **Use separate model** sends scan batches to a Chat Completions server you run or trust. The separate server must accept a JSON POST with `model` and `messages` and return a non-streaming `choices[0].message.content` containing JSON. Choose a lightweight instruction model that reliably follows JSON instructions.
 
@@ -142,49 +140,37 @@ Each scan batch runs a separate low-effort, ephemeral, read-only `codex exec` in
 4. For authentication, supply `KEEPSAKE_API_KEY` only in the agent environment through your secret manager and explicitly set the URL. The adapter sends a bearer token only when the URL variable is set. Never put a key in the model ID or URL. The gallery never needs the key. The Codex plugin declares the [MCP environment variables](https://developers.openai.com/codex/mcp) it needs. If the agent was launched outside your shell, check which variables it inherits.
 5. Switch back to **Off · no history review** to stop separate requests. Switching models invalidates outstanding review tickets and retains completed checkpoints.
 
-Only literal loopback hosts or `localhost` may use HTTP. Other hosts require HTTPS. Redirects, credentials in URLs and query strings are rejected. The URL and model ID are stored locally. **The scan provider receives authorised excerpts.** Hidden goal conditions are available to the live host only. A remote model can incur charges. Disable retrospective review before switching if you want those sources excluded.
+Only literal loopback hosts or `localhost` may use HTTP. Other hosts require HTTPS. Redirects, credentials in URLs and query strings are rejected. The URL and model ID are stored locally. **The scan provider can receive both speakers’ visible text from an entire approved conversation.** A remote model can incur charges. Disable retrospective review before switching if you want those sources excluded.
 
 **Model checks.** Scan progress shows Verified when the provider reports the requested model ID. Unverified means the transport did not supply an ID. An explicit mismatch pauses scans without saving the batch. Check the reported model configuration and save your settings to retry. Usage totals include only reported tokens from successful requests. They cannot establish billing or independently confirm a provider’s identity.
 
 ## Optional retrospective review
 
-Use only in private, single-user local sessions. Uncheck sources and save to revoke future reads and invalidate outstanding results. A request already sent cannot be recalled. The gallery retains previously earned cards and scan progress. The readers filter explicit exclusions and some sensitive text before transmission. Filters can miss private content. Leave sensitive sources off.
+Use only in private, single-user local sessions. Uncheck sources and save to revoke future reads and invalidate outstanding results. A request already sent cannot be recalled. Saved observations stay local when access is revoked. The private view requires an active grant. The readers filter explicit exclusions and some sensitive text before transmission. Filters can miss private content. Leave sensitive sources off.
 
 | Source | What the plugin reads |
 | --- | --- |
-| Codex CLI history | User text and timestamps from [history.jsonl](https://github.com/openai/codex/blob/main/codex-rs/message-history/src/lib.rs) in `CODEX_HOME` (default `~/.codex`) |
-| Codex desktop history | Text parts of user messages in local desktop or editor threads, read from `thread_history_1.sqlite` and filtered with `state_5.sqlite` in `CODEX_HOME`. Excludes archived, child, agent-created and memory-disabled threads. |
+| Codex CLI history | The prompt log lacks assistant turns and is unavailable for daily review. |
+| Codex desktop history | Visible user and assistant text in local desktop or editor threads, read from `thread_history_1.sqlite` and filtered with `state_5.sqlite` in `CODEX_HOME`. Excludes archived, child, agent-created and memory-disabled threads. |
 | Codex saved memory | `memories/MEMORY.md` in the same profile, if present |
-| Hermes CLI history | User messages from local CLI sessions only, read from `state.db` in `HERMES_HOME` (default `~/.hermes`) |
+| Hermes CLI history | User and assistant messages from local CLI sessions only, read from `state.db` in `HERMES_HOME` (default `~/.hermes`) |
 | Hermes saved memory | `memories/MEMORY.md` and `memories/USER.md` in that profile |
 
 Use the same absolute profile path in the gallery, hook and tool processes. The permission is tied to that profile path. The readers skip symlinks, gateway chats, tool logs, attachments and remote memory providers. The desktop reader depends on the local Codex SQLite schema. Missing or incompatible databases show **Unavailable**.
 
-| Mode | Trigger and coverage | New cards |
-| --- | --- | --- |
-| Initial | First grant for a source. Work through the existing backlog, resuming after interruptions. | Ready immediately |
-| Incremental | Check for changed files about every 30 seconds while the integration runs. Compare records locally and analyse new or changed evidence. | Reveal after 6–24 hours |
-| Full retrospective | Choose **Settings → Full retrospective rescan** to review all saved, authorised sources again. Ignore previous checkpoints and preserve existing cards. | Ready immediately |
-
-The worker runs in the Codex MCP process after initialisation or in a local Hermes session. The agent must keep the plugin running. A closed or suspended process cannot work. Opening the gallery alone does not launch the model. The worker reviews up to eight records and 12,000 characters at a time. Long records continue in later batches. A source change can require another local read of earlier entries to find edits. Completed reviews are identified by hashes rather than a transcript cache. Full rescans track their own progress.
-
-**Troubleshooting.** Check **Settings → Scan progress** for each file. If it stays at Waiting for plugin, check the agent, profile, installed version and whether the plugin is running. Unavailable means a source could not be opened. Review failed indicates a model, evidence or response error. Unfinished batches can retry. Check the configured endpoint, credentials, model and JSON response format. Missing or incompatible data never proves deletion. The review can use the message date if no accomplishment date is provided, or the review date for undated evidence.
-
 ## How discovery works
 
-During a conversation the host judges new evidence from enabled sources. The scan model operates independently, even with a backlog. Live tickets coordinate reviews with the worker. A completed live review can skip the same prompt in history, including when the host explicitly confirms no finding. Skipped or expired requests stay eligible. A four-hour cooldown limits unrelated live discovery. Background reviews still run. Missing identifiers, reworded accounts, expired live matches and interrupted model calls can result in another evaluation.
+The worker runs in the initialised Codex MCP process or a local Hermes session. The gallery alone cannot run it. An initial review checks approved conversations once. After that, the plugin checks at **9 pm local time**, catching up once on restart. Unchanged chats make no model request. **Settings → Full retrospective rescan** can resend unchanged history.
 
-The agent looks for changes that matter to the person. Returning to painting after a difficult year, making a first friend in a new city, or learning to rest without checking work can be significant. A streak, a plan to paint or somebody else's success is insufficient. The agent must provide a short explanation of what grounds the recognition. Keepsake rejects empty or copied explanations and discards them after validation. The selected model judges truth and significance. The host supplies the source. It can make mistakes. Its provider, approvals and tool traces may expose a submission before the reveal.
+A changed chat can send all its eligible turns again. Chats above 12,000 visible characters stay pending. This character limit cannot guarantee the input fits every model. If an earlier question changes, the worker rechecks later replies and flags affected observations as disputed. The original chat assistant supplies context. The configured model interprets the user’s words. Compare the evidence before relying on a summary.
 
-The agent writes a title, story and theme in the user's language and picks one of twelve illustrated motifs. The wording affects the enamel colors and stars. The medal and journal print use the same illustration.
+Conversation review saves no achievements, goals or notifications. Separately approved **memory files** retain the previous achievement scan, in batches of up to eight entries and 12,000 characters. Explicit tool submissions remain available for enabled sources.
+
+**Troubleshooting.** In Settings, check the profile, configured destination and scan progress. Waiting for plugin means the worker needs a running session. Unavailable means a source or database could not be opened. Review failed can indicate a model, evidence or response error. Transient failures retry. An explicit model mismatch pauses review. Check the model and save settings again. No automatic fallback uses the chat assistant.
 
 ### Journeys and hidden achievements
 
-If you mention a genuine aspiration, your agent can plan a locked card. For example, wanting to play an original song at an open mic creates a possibility. Actually performing it can earn the badge. Locked cards have no points, deadlines or effect on collection counts, replays or exports.
-
-**Journeys** shows visible goals and generic placeholders for hidden ones. The host sees conditions for up to eight recently updated goals from enabled sources. Hidden details stay out of the gallery while locked. Locked goals never expire. Only the user can choose **Set aside**. A change of plans, an inactive period or a rescan cannot retire one.
-
-For example, “I want to learn Java” may create a locked goal. Running your first Java program can earn **Hello, World!**. It does not establish mastery of Java. An exact goal completion unlocks the matching achievement once.
+**Journeys** shows visible goals and generic placeholders for hidden ones. Locked goals have no effect on collection counts, replays or exports. Only the user can choose **Set aside**. Daily review leaves goals unchanged.
 
 ### How a story evolves
 
@@ -194,9 +180,9 @@ For example, “I want to learn Java” may create a locked goal. Running your f
 
 ### Surprises and replays
 
-For new live and incremental achievements, the event hash sets a 6–24 hour delay. The hooks check only the current message for simple focus, privacy and urgency signals. They skip discovery on those signals and slash commands. A few short English and Chinese closings, such as “Thanks!” or “晚安”, allow a single count-only chat hint if the agent considers the timing appropriate. Other messages stay free of unlock hints. This is a timing heuristic. Use the source switches for reliable control.
+For explicit submissions and incremental memory awards, the event hash sets a 6–24 hour delay. A few short English and Chinese closings, such as “Thanks!” or “晚安”, allow a single count-only chat hint if the agent considers the timing appropriate. Other messages stay free of unlock hints. This is a timing heuristic. Use the source switches for reliable control.
 
-The gallery banner and browser tab count ready cards. When the open gallery detects a new arrival, a brief in-app notice appears. **0.11.1 has no native desktop notifications.** Ignoring a notice leaves cards ready. Choose **Reveal next** or press the right arrow in a reveal to open the next ready card. **Done** closes the last one. Ordinary journal paging still follows your filters.
+The gallery banner and browser tab count ready cards. When the open gallery detects a new arrival, a brief in-app notice appears. **0.12 has no native desktop notifications.** Ignoring a notice leaves cards ready. Choose **Reveal next** or press the right arrow in a reveal to open the next ready card. **Done** closes the last one. Ordinary journal paging still follows your filters.
 
 Unopened cards stay out of the Cabinet, search results, journal pages, series, replays and exports. After the delay the local gallery response contains the card, so the reveal is a presentation choice, not access control. The visible gallery refreshes on focus, at midnight and about every 30 seconds while sources are enabled or cards are pending. Refreshing the gallery makes no model calls. No background process runs while everything is closed.
 
@@ -206,10 +192,10 @@ Unopened cards stay out of the Cabinet, search results, journal pages, series, r
 
 - **Manage the collection** with search, theme filters and favorites. Open the story in the Field Journal and choose **Edit** to correct or delete it. Turn off all sources to pause new submissions. Use **Clear pending** separately to discard queued moments.
 - **Delete** removes a card and its replay entries. A later review can rediscover it. **Delete and don’t suggest again** also retains local matching hashes for that event and its merged aliases. A different account of the same experience may evade matching.
-- **Deleting a conversation** keeps achievements by default. In Hermes, enable **Remove achievements when their source conversations are deleted** to act on confirmed deletion events. Archiving, a missing log and revoking a permission never trigger removal. Codex currently supplies no confirmed deletion event to this integration. Older or unlinked cards require manual management.
+- **Deleting a conversation** keeps achievements by default. In Hermes, enable **Remove observations and achievements when their source conversations are deleted** to act on confirmed deletion events. Archiving, a missing log and revoking a permission never trigger removal. Codex currently supplies no confirmed deletion event to this integration. Older or unlinked cards require manual management.
 - **Erase linked conversation data** in Edit removes the selected conversation’s linked cards, including pending cards, from Keepsake. A card supported by another authorised source survives with its wording cleared. A local identifier excludes the erased session from later scans. This action cannot erase the original chat, remote provider logs or exported files. Use Edit or Delete for information without a reliable source link.
 - **Share deliberately** using **Share card** or **Share recap**. Review titles, choose which achievements to include and optionally include stories. Save the preview as a PNG or use the browser share sheet where available. Large recaps may need several selections. The gallery never posts automatically. Existing exports remain independent copies.
-- **Storage** lives in `~/.keepsake/<agent>-<profile hash>/collection.sqlite3` by default. It contains unencrypted stories, titles, themes, motif names, source labels, dates, series names, event hashes including merged aliases, locked goals and their conditions, review checkpoints, record hashes, interface theme ID, appearance, discovery model ID, approved endpoint and status fields. The plugin doesn't store raw conversations or project files. Tool calls and model context remain subject to your agent's provider and logging settings. Disable discovery for sensitive work. The source switches govern Keepsake and do not change the host's own access.
+- **Storage** lives in `~/.keepsake/<agent>-<profile hash>/collection.sqlite3` by default. It contains unencrypted stories, titles, themes, motif names, source labels, dates, series names, event hashes including merged aliases, locked goals and their conditions, review checkpoints, record hashes, interface theme ID, appearance, discovery model ID, approved endpoint and status fields. Daily review stores unencrypted summaries, exact supporting user quotes, dates, purposes, source references and fingerprints. It retrieves the supporting exchange on demand without storing a second transcript. Tool calls and model context remain subject to your agent's provider and logging settings. Disable discovery for sensitive work. The source switches govern Keepsake and do not change the host's own access.
 - **Local access** uses a loopback-only server with a random URL token. Keep the URL private. No third-party scripts, fonts, analytics or image requests are used. To erase all data, stop both agents and the gallery and delete the relevant collection directory, including any legacy copy you want to remove. This also clears suppression identifiers. Uninstalling an integration leaves the collection intact. For isolation set `KEEPSAKE_HOME` to a private directory in every participating process, including the hook and MCP server if the host filters environment variables.
 
 ## Verification and extension
@@ -218,9 +204,9 @@ Unopened cards stay out of the Cabinet, search results, journal pages, series, r
 python3 -m unittest -v
 ```
 
-For browser checks, follow the [gallery walkthrough](keepsake/docs/DESIGN.md#checking-the-gallery) using the demo. The Python tests use temporary databases and simulated time. They cover source enforcement, upgrades, pending privacy, duplicate matching, merging, progression, year-end rollover, focus and cooldown behavior, reveal acknowledgments, editing, deletion, model routing, failure handling, theme validation and persistence, appearance, locked goals, history permissions, batch retries, changed memory, date preservation and both adapters. To evaluate the host model separately, use a disposable profile and fictional data. Compare a first-person milestone with a plan, a quoted story and a routine task. Check the pending count before and after each. Try disabled sources and a repeated milestone. Review factual accuracy after the unlock. A tool call alone does not establish that the model judged the moment well.
+Run `python3 -m unittest tests.test_daily` for the fictional conversation checks. Testing interpretation by a real model requires a separate trial. For gallery checks, follow the [gallery walkthrough](keepsake/docs/DESIGN.md#checking-the-gallery) using the demo.
 
-For another agent, run `python3 /absolute/path/to/keepsake/bridge.py` as a local MCP stdio server. Wire its pre-turn hook to run the same command with `hook` appended, feeding `{"hook_event_name":"UserPromptSubmit","prompt":"<current message>"}` on stdin. Omit the prompt to disable chat hints and local timing checks. Pass the returned `hookSpecificOutput.additionalContext` to the model for that turn. This bridge identifies as Codex. For other hosts, use a separate `KEEPSAKE_HOME` with retrospective review off so Codex history cannot enter their chats. [collection.py](keepsake/collection.py) contains the schema, discovery guidance and storage rules.
+For another agent, run `python3 /absolute/path/to/keepsake/bridge.py` as a local MCP stdio server. Wire its pre-turn hook to run the same command with `hook` appended, feeding `{"hook_event_name":"UserPromptSubmit","prompt":"<current message>"}` on stdin. Omit the prompt to disable chat hints. Pass the returned `hookSpecificOutput.additionalContext` to the model for that turn. This bridge identifies as Codex. For other hosts, use a separate `KEEPSAKE_HOME` with retrospective review off so Codex history cannot enter their chats. [collection.py](keepsake/collection.py) contains the schema, discovery guidance and storage rules.
 
 ## Design references
 

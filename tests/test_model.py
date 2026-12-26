@@ -49,8 +49,8 @@ class ModelTests(unittest.TestCase):
 
     def test_host_default_and_settings(self):
         self.assertEqual(gallery({})["preferences"], {"model":"", "endpoint":"", "appearance":"system", "interfaceTheme":"classic"})
-        self.assertIn("keep_moment", self.configure("") and turn("Hello"))
-        self.assertIn("keep_moment", self.configure() and turn("Another message"))
+        self.assertEqual("", self.configure("") and turn("Hello"))
+        self.assertEqual("", self.configure() and turn("Another message"))
         self.assertEqual(gallery({})["preferences"]["appearance"], "dark")
         with self.assertRaises(ValueError):
             self.configure(appearance="other")

@@ -2,15 +2,17 @@
 
 ## Current stack
 
-The v0.11.1 gallery runs locally with Python 3.10+ and a browser. It needs no third-party Python packages or JavaScript build step.
+The v0.12 gallery runs locally with Python 3.10+ and a browser. It needs no third-party Python packages or JavaScript build step.
 
 | Layer | Implementation |
 |---|---|
 | Gallery | [Python HTTP server](../__main__.py) on loopback, HTML, CSS and [plain JavaScript](../gallery.js). [SVG artwork](../art.js), Canvas for PNG exports and JSON themes. |
 | Storage | [SQLite](../collection.py) per agent and profile, with local [history readers](../history.py). |
 | Integrations | [Codex hook and MCP server over standard input and output](../bridge.py), plus [Hermes plugin hooks and tools](../__init__.py). |
-| Discovery | The active agent handles live decisions. A [Python worker thread](../scanner.py) handles approved scans via [Codex CLI or a Chat Completions endpoint](../model.py). The chosen provider can receive excerpts. |
+| Discovery | A [plugin worker](../scanner.py) reviews approved conversations through [one configured model](../model.py). The active assistant gets no automatic judging instructions. |
 | Tests | Python `unittest` with temporary databases, simulated time and stub model responses. |
+
+[v0.12](versions/v0.12.md) stores conversation checkpoints and observations per profile. The worker can send all approved turns of a changed thread. A successful review commits the evidence references, summary, exact user quote and checkpoint together. The read-only inspector reloads supporting turns only on request, with an active grant and matching evidence. Separate memory-file scans keep their award path.
 
 The [v0.9 observation experiment](versions/v0.9.md) in [observations.py](../observations.py) uses the same model transports with its own prompt. The command prints validated observations without opening SQLite. The [v0.9.1 storage tests](versions/v0.9.1.md) pass those observations to a separate temporary database. Each summary uses the correction if present, leaving the quoted evidence and caption intact.
 

@@ -10,7 +10,8 @@ Start with the question you care about. Each brief follows the design through an
 | [v0.10](v0.10.md) | What would be a meaningful next step for this person? | A playground proposes a locked milestone from earlier evidence. | 69 |
 | [v0.11](v0.11.md) | Did a later event meet an existing condition? | Six simulations test recognition, duplicate handling and suppression. | 74 |
 | [v0.11.1](v0.11.1.md) | Can recognition judge one message independently of the simulation? | Request construction and evidence checks moved out of the runner. All 45 decisions matched offline. | 75 |
-| [v0.12](v0.12.md) | How can Keepsake understand a conversation without interrupting it? | **Proposed** · Review both sides daily and save observations without awarding cards. | Pending |
+| [v0.12](v0.12.md) | How can Keepsake understand a conversation without interrupting it? | Review both speakers daily and inspect private observations without awarding cards. | 88 |
+| [v0.13](v0.13.md) · Proposed | Can Keepsake review a saved conversation after both hosts close? | Let the running local app review approved history directly. | Pending |
 
 **Where the pieces meet.** v0.10 reuses the observation validator. v0.11 reuses the playground and collection code, but starts with fixed goals. The experiments do not yet form an automatic path from live messages to new goals to earned cards.
 
